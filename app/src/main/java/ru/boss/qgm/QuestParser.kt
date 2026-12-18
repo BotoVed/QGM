@@ -25,6 +25,7 @@ data class AudioSet(
 
 data class Task(
     val id: String,          // "task1", "task2"...
+    val num: Int,            // порядковый номер (из JSON или по позиции)
     val name: String,
     val text: String,
     val solution: String?,
@@ -51,6 +52,7 @@ object QuestParser {
             tasks.add(
                 Task(
                     id = "task${i + 1}",
+                    num = if (t.has("num") && t.get("num") is Int) t.getInt("num") else i + 1,
                     name = t.optString("name", "Задание ${i + 1}"),
                     text = t.optString("text", ""),
                     solution = t.optString("solution", "").takeIf { it.isNotEmpty() },

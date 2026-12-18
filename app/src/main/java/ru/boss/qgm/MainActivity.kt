@@ -300,11 +300,11 @@ class MainActivity : AppCompatActivity() {
         grid.removeAllViews()
         val gap = (resources.displayMetrics.density * 6).toInt()
 
-        // Невыполненные сначала, выполненные — в конец.
-        val ordered = q.tasks.sortedWith(compareBy({ it.id in done }, { it.id }))
+        // Порядок фиксированный, как в квесте; выполненные помечаются ✔ на месте.
+        val ordered = q.tasks.sortedBy { it.num }
         ordered.forEach { task ->
             val b = MaterialButton(this)
-            b.text = if (task.id in done) "✔ ${task.name}" else "${taskIndex(task)} ${task.name}"
+            b.text = if (task.id in done) "✔ ${task.num}. ${task.name}" else "${task.num}. ${task.name}"
             b.isAllCaps = false
             b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
             b.setTextColor(Color.parseColor(if (task.id in done) "#5E6B78" else "#D7DEE5"))
@@ -322,15 +322,12 @@ class MainActivity : AppCompatActivity() {
             "${q.tasks.size} заданий · ${done.size} выполнено"
     }
 
-    private fun taskIndex(task: Task): String =
-        ((quest?.tasks?.indexOfFirst { it.id == task.id } ?: -1) + 1).toString()
-
     // ---------- Экран задания ----------
 
     private fun showTask(task: Task) {
         currentTaskId = task.id
         showScreen(screenTask)
-        findViewById<TextView>(R.id.tvTaskName).text = task.name
+        findViewById<TextView>(R.id.tvTaskName).text = "${task.num}. ${task.name}"
         findViewById<TextView>(R.id.tvTaskText).text = task.text
         val sol = findViewById<TextView>(R.id.tvTaskSolution)
         sol.text = task.solution ?: ""
