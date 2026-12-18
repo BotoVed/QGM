@@ -361,6 +361,42 @@
                     android:text="Проверить звук этой секции"
                     android:textAllCaps="false"
                     android:textColor="#8D99A6" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="6dp"
+                    android:text="УПРАВЛЕНИЕ (BT-КЛАВИАТУРА / ПУЛЬТ)"
+                    android:textColor="#8D99A6"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="Нажмите на действие, затем кнопку на пульте — она сработает, даже когда телефон в руках у команды. Долгое нажатие на действие — сброс привязки."
+                    android:textColor="#5E6B78"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/groupKeys"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="#171C21"/>
+
+                <TextView
+                    android:id="@+id/tvCaptureHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text=""
+                    android:textColor="#EED9A8"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
         </ScrollView>
 

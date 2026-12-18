@@ -24,6 +24,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var engine: SoundEngine
     private lateinit var progress: ProgressStore
     private lateinit var router: AudioRouter
+    private lateinit var keyMap: KeyMapStore
+
+    /** Действие, для которого сейчас ждём нажатие клавиши пульта. */
+    private var captureAction: String? = null
 
     private var quest: Quest? = null
     private var done: MutableSet<String> = HashSet()
@@ -48,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         engine = SoundEngine(applicationContext)
         progress = ProgressStore(this)
         router = AudioRouter(this)
+        keyMap = KeyMapStore(this)
 
         // применить сохранённые маршруты
         engine.bgRoute = router.resolve(router.selectedSignature(true))
@@ -103,6 +108,89 @@ class MainActivity : AppCompatActivity() {
         restoreLastFolder()
     }
 
+    // ---------- Пульт (BT-клавиатура) ----------
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action != android.view.KeyEvent.ACTION_DOWN || event.repeatCount > 0) {
+            return if (captureAction != null) true else super.dispatchKeyEvent(event)
+        }
+        val action = captureAction
+        if (action != null) {
+            keyMap.bind(action, event.keyCode)
+            captureAction = null
+            findViewById<TextView>(R.id.tvCaptureHint).visibility = View.GONE
+            renderKeys()
+            Toast.makeText(this, "Привязано: ${keyMap.keyName(event.keyCode)}", Toast.LENGTH_SHORT).show()
+            return true
+        }
+        // вне режима захвата: привязанные клавиши управляют сценой
+        val mapped = keyMap.actionFor(event.keyCode)
+        if (mapped != null && screenTask.visibility == View.VISIBLE) {
+            executeKeyAction(mapped)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun keyActionLabel(action: String): String = when (action) {
+        KeyMapStore.HINT1 -> "Подсказка 1"; KeyMapStore.HINT2 -> "Подсказка 2"; KeyMapStore.HINT3 -> "Подсказка 3"
+        KeyMapStore.STOP1 -> "Стоп 1"; KeyMapStore.STOP2 -> "Стоп 2"; KeyMapStore.STOP3 -> "Стоп 3"
+        KeyMapStore.SUCCESS -> "Позитивное завершение"
+        KeyMapStore.FAIL -> "Негативное завершение"
+        else -> action
+    }
+
+    private fun executeKeyAction(action: String) {
+        val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: return
+        val ref = when (action) {
+            KeyMapStore.HINT1 -> audio.hints.getOrNull(0)
+            KeyMapStore.HINT2 -> audio.hints.getOrNull(1)
+            KeyMapStore.HINT3 -> audio.hints.getOrNull(2)
+            KeyMapStore.STOP1 -> audio.stop.getOrNull(0)
+            KeyMapStore.STOP2 -> audio.stop.getOrNull(1)
+            KeyMapStore.STOP3 -> audio.stop.getOrNull(2)
+            KeyMapStore.SUCCESS -> audio.success
+            KeyMapStore.FAIL -> audio.fail
+            else -> null
+        } ?: return
+        playFx(ref)
+    }
+
+    private fun renderKeys() {
+        val group = findViewById<LinearLayout>(R.id.groupKeys)
+        group.removeAllViews()
+        val bound = keyMap.all()
+        for (action in KeyMapStore.ACTIONS) {
+            val row = Button(this)
+            val key = bound.entries.firstOrNull { it.value == action }?.key
+            row.text = keyActionLabel(action) + if (key != null) "  ·  ${keyMap.keyName(key)}" else "  ·  —"
+            styleDeviceRow(row)
+            row.setOnClickListener {
+                captureAction = action
+                val hint = findViewById<TextView>(R.id.tvCaptureHint)
+                hint.text = "Нажмите кнопку на пульте для «${keyActionLabel(action)}»…"
+                hint.visibility = View.VISIBLE
+            }
+            row.setOnLongClickListener {
+                keyMap.clearFor(action)
+                renderKeys()
+                Toast.makeText(this, "Привязка сброшена", Toast.LENGTH_SHORT).show()
+                true
+            }
+            group.addView(row)
+        }
+    }
+
+    private fun styleDeviceRow(row: Button) {
+        row.isAllCaps = false
+        row.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        row.background = this.getDrawable(R.drawable.rail_btn)
+        row.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#171C21"))
+        row.setTextColor(Color.parseColor("#C4CDD6"))
+        val dp = resources.displayMetrics.density
+        row.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+    }
+
     override fun onDestroy() {
         engine.release()
         super.onDestroy()
@@ -133,6 +221,7 @@ class MainActivity : AppCompatActivity() {
     private fun showSettings() {
         showScreen(screenSettings)
         renderSettings()
+        renderKeys()
     }
 
     private fun activateSection(id: String) {
@@ -175,6 +264,7 @@ class MainActivity : AppCompatActivity() {
             if (openFolder(uri) && store.hasQuestJson()) {
                 loadQuest()
             } else {
+                captureAction = null
                 showPicker()
                 findViewById<TextView>(R.id.tvPickerHint).text =
                     "В выбранной папке нет читаемого quest.json.\nПоложите quest.json и аудиофайлы в папку и выберите её ещё раз."
