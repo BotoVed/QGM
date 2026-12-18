@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="RailButton" parent="@android:style/Widget.Material.Light.Button.Borderless.Small">
+        <item name="android:layout_width">46dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:background">@drawable/rail_btn</item>
+        <item name="android:textColor">#6E7B88</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

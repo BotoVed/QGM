@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#1a1d21; font-family: Roboto, 'Segoe UI', sans-serif;
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px 16px;
+  }
+  .phone {
+    width:360px; height:760px; background:#12161a; border-radius:30px;
+    border:10px solid #262b30; overflow:hidden; display:flex; flex-direction:column;
+    box-shadow:0 14px 40px rgba(0,0,0,.55);
+  }
+  .screen { flex:1; display:flex; flex-direction:column; min-height:0; }
+  .hidden { display:none !important; }
+
+  /* ============ ЭКРАН 1: выбор папки ============ */
+  #scr-picker { justify-content:center; align-items:center; text-align:center; padding:32px; gap:18px; }
+  #scr-picker h1 { color:#E8ECF1; font-size:26px; font-weight:700; }
+  #scr-picker p { color:#8D99A6; font-size:14px; line-height:1.55; }
+  #scr-picker p b { color:#C9D1D9; font-weight:600; }
+
+  /* ============ ЭКРАН 2: матрица ============ */
+  .matrix-head { display:flex; align-items:flex-start; justify-content:center; padding:14px 16px 0; position:relative; }
+  .matrix-title { color:#E8ECF1; font-size:20px; font-weight:700; text-align:center; padding:6px 16px 0; }
+  .matrix-sub { color:#5E6B78; font-size:12px; text-align:center; padding-bottom:8px; }
+  .gear {
+    position:absolute; right:16px; top:12px; background:none; border:none; color:#6E7B88;
+    font-size:22px; cursor:pointer; padding:6px;
+  }
+  .gear:hover { color:#E8ECF1; }
+  .matrix-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:8px 14px; align-content:start; }
+  .task-btn {
+    background:#1B2127; color:#D7DEE5; border:1px solid #262E36; border-radius:12px;
+    padding:18px 12px; font-size:14px; font-weight:600; text-align:left; cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+  }
+  .task-btn:hover { border-color:#3A4550; }
+  .task-btn.done { color:#5E6B78; background:#161B20; border-color:#20262c; }
+  .task-btn.done .tname { text-decoration:line-through; }
+  .task-btn .num { color:#6E7B88; font-weight:400; font-size:13px; min-width:14px; }
+  .task-btn.done .num { color:#3E4750; }
+  .btn-ghost { background:none; border:none; color:#5E6B78; font-size:13px; padding:16px; cursor:pointer; text-align:center; }
+  .btn-ghost:hover { color:#8D99A6; }
+
+  /* ============ ЭКРАН 3: задание ============ */
+  /* Верхняя половина — текст, всё сразу видно */
+  .half-top {
+    height:50%; min-height:0; display:flex; flex-direction:column;
+    border-bottom:1px solid #232A31;
+  }
+  .top-scroll { flex:1; overflow-y:auto; padding:16px 18px 12px; }
+  .task-name { color:#E8ECF1; font-size:18px; font-weight:700; margin-bottom:8px; }
+  .task-text { color:#B9C3CD; font-size:14.5px; line-height:1.6; }
+  .sol-box {
+    margin-top:12px; background:#1B2127; border-left:3px solid #D8B781;
+    border-radius:0 10px 10px 0; padding:11px 13px; color:#D8B781; font-size:14px; line-height:1.5; font-style:italic;
+  }
+
+  /* Нижняя половина — рейка слева + список кнопок справа */
+  .half-bottom { height:50%; min-height:0; display:flex; background:#151A1F; }
+  .rail {
+    width:58px; min-height:0; display:flex; flex-direction:column; align-items:center;
+    background:#171C21; border-right:1px solid #232A31; padding:8px 0 6px; gap:4px;
+  }
+  .rail-btn {
+    width:46px; height:46px; border:none; border-radius:12px; background:none;
+    font-size:20px; cursor:pointer; color:#6E7B88; position:relative;
+  }
+  .rail-btn:hover { color:#AAB4BF; }
+  .rail-btn.active { background:#232B33; color:#E8ECF1; box-shadow:inset 0 0 0 1px #3A4550; }
+  .rail-sep { flex:1; }
+  .rail-btn.mute { color:#5E6B78; }
+  .rail-btn.mute:hover { color:#D69E9E; }
+
+  .list-wrap { flex:1; min-width:0; overflow-y:auto; padding:10px 12px; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .sbtn {
+    width:100%; text-align:left; background:#1B2127; border:1px solid #2A333C; color:#C4CDD6;
+    border-radius:10px; padding:11px 14px; font-size:13.5px; font-weight:500; cursor:pointer;
+    display:flex; align-items:center; gap:10px; white-space:nowrap; overflow:hidden;
+  }
+  .sbtn:hover { border-color:#3A4550; background:#1E252C; }
+  .sbtn .fname { color:#5E6B78; font-size:11px; font-weight:400; margin-left:auto; padding-left:8px; flex-shrink:0; }
+  .sbtn.playing { border-color:#D8B781; color:#EED9A8; }
+  .sbtn.good { background:#182B1D; border-color:#28452F; color:#9DC9A8; }
+  .sbtn.good:hover { border-color:#3A6B47; }
+  .sbtn.bad  { background:#2B1A1A; border-color:#452A2A; color:#D69E9E; }
+  .sbtn.bad:hover { border-color:#6B3A3A; }
+
+  .vol-row { display:flex; align-items:center; gap:10px; padding:2px 2px 4px; }
+  .vol-row span { color:#6E7B88; font-size:11.5px; white-space:nowrap; }
+  .vol-track { flex:1; height:5px; background:#232A31; border-radius:3px; position:relative; }
+  .vol-fill { position:absolute; left:0; top:0; bottom:0; width:80%; background:#D8B781; opacity:.55; border-radius:3px; }
+  .vol-knob { position:absolute; left:80%; top:50%; transform:translate(-50%,-50%); width:14px; height:14px; background:#D8B781; border-radius:50%; }
+
+  /* ============ ЭКРАН 4: настройки звука ============ */
+  .set-scroll { flex:1; overflow-y:auto; padding:16px 16px 8px; }
+  .set-title { color:#E8ECF1; font-size:19px; font-weight:700; padding:14px 0 2px; }
+  .set-sub { color:#5E6B78; font-size:12.5px; padding-bottom:10px; }
+  .set-group { margin-bottom:14px; background:#171C21; border:1px solid #232A31; border-radius:14px; padding:6px 0; }
+  .set-group h3 { color:#8D99A6; font-size:12px; font-weight:600; padding:10px 14px 6px; }
+  .dev-item {
+    width:100%; background:none; border:none; color:#C4CDD6; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; gap:10px; padding:11px 14px; text-align:left;
+    border-top:1px solid #1f252b;
+  }
+  .dev-item:hover { background:#1B2127; }
+  .dev-item .radio { width:16px; height:16px; border-radius:50%; border:2px solid #4A5763; flex-shrink:0; position:relative; }
+  .dev-item.sel .radio { border-color:#D8B781; }
+  .dev-item.sel .radio::after { content:''; position:absolute; inset:2.5px; background:#D8B781; border-radius:50%; }
+  .dev-item .sub { color:#5E6B78; font-size:11.5px; margin-left:auto; }
+  .dev-item.sel { color:#EED9A8; }
+  .btn-test {
+    width:100%; background:none; border:none; border-top:1px solid #1f252b; color:#8D99A6;
+    font-size:12.5px; padding:10px; cursor:pointer;
+  }
+  .btn-test:hover { color:#C4CDD6; }
+
+  /* нижняя панель задания */
+  .bottom-bar { display:flex; gap:10px; padding:10px 14px 14px; border-top:1px solid #20262C; }
+  .bbtn { flex:1; border-radius:12px; padding:13px; font-size:14px; font-weight:600; cursor:pointer; border:1px solid #2A333C; background:none; color:#8D99A6; }
+  .bbtn.done-btn { flex:1.6; background:#22301F; border-color:#31502B; color:#A9CF9F; }
+  .bbtn.done-btn:hover { border-color:#4A7440; }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- ЭКРАН 1 -->
+  <div class="screen" id="scr-picker">
+    <h1>Квест-мастер</h1>
+    <p>Выберите папку квеста — в ней лежат<br><b>quest.json</b> и аудиофайлы.</p>
+    <p style="font-size:12.5px">Скопируйте папку на устройство заранее.<br>Выбор запоминается.</p>
+    <button class="sbtn" style="width:auto; padding:13px 28px; font-weight:600" onclick="go('matrix')">📂&nbsp; Выбрать папку квеста</button>
+  </div>
+
+  <!-- ЭКРАН 2 -->
+  <div class="screen hidden" id="scr-matrix">
+    <div class="matrix-head">
+      <div>
+        <div class="matrix-title">Ночь в старом особняке</div>
+        <div class="matrix-sub"></div>
+      </div>
+      <button class="gear" onclick="go('settings')" title="Настройки">⚙</button>
+    </div>
+    <div class="matrix-grid" id="matrixGrid"></div>
+    <button class="btn-ghost" onclick="go('picker')">Сменить папку квеста</button>
+  </div>
+
+  <!-- ЭКРАН 4: НАСТРОЙКИ -->
+  <div class="screen hidden" id="scr-settings">
+    <div class="set-scroll">
+      <div class="set-title">Звук</div>
+      <div class="set-sub">Фон и реплики можно вывести на разные устройства. Подходят подключённые по Bluetooth наушники и колонки.</div>
+
+      <div class="set-group">
+        <h3>ФОН (зацикленный)</h3>
+        <button class="dev-item sel"><span class="radio"></span>Как в системе<span class="sub">по умолчанию</span></button>
+        <button class="dev-item"><span class="radio"></span>🔊 Динамики телефона</button>
+        <button class="dev-item sel"><span class="radio"></span>JBL Flip 7<span class="sub">BT · подключён</span></button>
+        <button class="dev-item"><span class="radio"></span>Sony WH-1000XM5<span class="sub">BT · подключён</span></button>
+        <button class="btn-test" onclick="this.textContent='▶ играем на JBL Flip 7…'; setTimeout(()=>this.textContent='Проверить звук этой секции',900)">Проверить звук этой секции</button>
+      </div>
+
+      <div class="set-group">
+        <h3>РЕПЛИКИ (подсказки, стопы, итог, эффекты)</h3>
+        <button class="dev-item sel"><span class="radio"></span>Как в системе<span class="sub">по умолчанию</span></button>
+        <button class="dev-item"><span class="radio"></span>🔊 Динамики телефона</button>
+        <button class="dev-item"><span class="radio"></span>JBL Flip 7<span class="sub">BT · подключён</span></button>
+        <button class="dev-item sel"><span class="radio"></span>Sony WH-1000XM5<span class="sub">BT · подключён</span></button>
+        <button class="btn-test" onclick="this.textContent='▶ играем на Sony WH-1000XM5…'; setTimeout(()=>this.textContent='Проверить звук этой секции',900)">Проверить звук этой секции</button>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="bbtn" onclick="go('matrix')">← Назад</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3 -->
+  <div class="screen hidden" id="scr-task">
+    <div class="half-top">
+      <div class="top-scroll">
+        <div class="task-name" id="tName"></div>
+        <div class="task-text" id="tText"></div>
+        <div class="sol-box" id="solBox"></div>
+      </div>
+    </div>
+    <div class="half-bottom">
+      <div class="rail" id="rail">
+        <button class="rail-btn active" data-pane="bg"      title="Фон">🎵</button>
+        <button class="rail-btn" data-pane="hints"          title="Подсказки">💡</button>
+        <button class="rail-btn" data-pane="stops"          title="Стопы">✋</button>
+        <button class="rail-btn" data-pane="fx"             title="Эффекты">🎭</button>
+        <button class="rail-btn" data-pane="verdict"        title="Итог">🏁</button>
+        <div class="rail-sep"></div>
+        <button class="rail-btn mute" id="muteBtn" title="Остановить реплики">🔇</button>
+      </div>
+      <div class="list-wrap">
+        <div class="list" id="pane-bg">
+          <div class="vol-row"><span>Громкость фона</span><div class="vol-track"><div class="vol-fill"></div><div class="vol-knob"></div></div></div>
+          <button class="sbtn">⏹ Фон — выкл</button>
+          <button class="sbtn">🌙 Спокойное<span class="fname">bg_calm.mp3</span></button>
+          <button class="sbtn">⚡ Тревожное<span class="fname">bg_tense.mp3</span></button>
+          <button class="sbtn">🔥 Активное<span class="fname">bg_active.mp3</span></button>
+        </div>
+        <div class="list hidden" id="pane-hints">
+          <button class="sbtn">💡 Подсказка 1<span class="fname">t1_hint1.mp3</span></button>
+          <button class="sbtn">💡 Подсказка 2<span class="fname">t1_hint2.mp3</span></button>
+          <button class="sbtn">💡 Подсказка 3<span class="fname">t1_hint3.mp3</span></button>
+        </div>
+        <div class="list hidden" id="pane-stops">
+          <button class="sbtn">✋ Стоп 1<span class="fname">stop1.mp3</span></button>
+          <button class="sbtn">✋ Стоп 2<span class="fname">stop2.mp3</span></button>
+          <button class="sbtn">✋ Стоп 3<span class="fname">stop3.mp3</span></button>
+        </div>
+        <div class="list hidden" id="pane-fx">
+          <button class="sbtn">▶ Скрип двери<span class="fname">misc1.mp3</span></button>
+          <button class="sbtn">▶ Гром<span class="fname">misc2.mp3</span></button>
+          <button class="sbtn">▶ Шёпот<span class="fname">misc3.mp3</span></button>
+        </div>
+        <div class="list hidden" id="pane-verdict">
+          <button class="sbtn good">🎉 Успех<span class="fname">success.mp3</span></button>
+          <button class="sbtn bad">✕ Не успех<span class="fname">fail.mp3</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <button class="bbtn" onclick="go('matrix')">← Назад</button>
+      <button class="bbtn done-btn" onclick="completeTask()">✔ Завершено</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCREENS = ['picker','matrix','task','settings'];
+function go(id){ SCREENS.forEach(s => document.getElementById('scr-'+s).classList.toggle('hidden', s!==id)); }
+
+/* --- матрица --- */
+const TASKS = [
+  { n:'Витраж в холле',    text:'На витрине в холле — витраж с изображением лисы. Найдите на витраже скрытую цифру и назовите её ведущему.', sol:'Цифра 7 спрятана в складках плаща лисы.' },
+  { n:'Часы с секретом',   text:'Старинные часы в библиотеке остановились. Найдите, что скрывают стрелки, и откройте тайник.', sol:'Стрелки указывают на книгу «Морфий» — за ней тайник с ключом.' },
+  { n:'Портрет и зеркало', text:'В галерее один портрет не отражается в зеркале. Найдите его и прочитайте надпись на обороте.', sol:'Портрет висит вверх ногами. Надпись: «Ищи у воды».' },
+  { n:'Ключ под водой',    text:'В оранжерее есть фонтан, который давно не работает. Внутри что-то есть.', sol:'На дне фонтана магнитом поднимается ключ с биркой «СЕЙФ».' },
+  { n:'Сейф',              text:'Откройте сейф кодом, собранным из предыдущих заданий, и заберите приз.', sol:'Код — цифры с витража и бирки, порядок — по номеру заданий.' },
+  { n:'Библиотека',        text:'Найдите книгу, которой больше нет на полке, и скажите её название.', sol:'Пустой корешок — «Морфий».' },
+];
+let done = new Set([5,4]);
+let currentTask = 0;
+
+function renderMatrix(){
+  const g = document.getElementById('matrixGrid');
+  g.innerHTML = '';
+  const order = TASKS.map((t,i)=>i).sort((a,b)=> (done.has(a)-done.has(b)) || a-b );
+  document.querySelector('.matrix-sub').textContent = `${TASKS.length} заданий · ${done.size} выполнено`;
+  order.forEach(i=>{
+    const t = TASKS[i];
+    const b = document.createElement('button');
+    b.className = 'task-btn' + (done.has(i)?' done':'');
+    b.innerHTML = done.has(i)
+      ? `<span class="num">✔</span><span class="tname">${t.n}</span>`
+      : `<span class="num">${i+1}</span><span class="tname">${t.n}</span>`;
+    b.onclick = ()=> openTask(i);
+    g.appendChild(b);
+  });
+}
+function openTask(i){
+  currentTask = i;
+  document.getElementById('tName').textContent = `${i+1}. ${TASKS[i].n}`;
+  document.getElementById('tText').textContent = TASKS[i].text;
+  document.getElementById('solBox').textContent = TASKS[i].sol;
+  go('task');
+}
+function completeTask(){
+  done.add(currentTask);
+  renderMatrix();
+  go('matrix');
+}
+
+/* --- рейка разделов --- */
+document.querySelectorAll('.rail-btn[data-pane]').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('.rail-btn[data-pane]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.list').forEach(l=>l.classList.add('hidden'));
+    document.getElementById('pane-'+btn.dataset.pane).classList.remove('hidden');
+  };
+});
+document.querySelectorAll('.list').forEach(l=>{ if(!l.classList.contains('hidden')) l.classList.add('hidden'); });
+document.getElementById('pane-bg').classList.remove('hidden');
+
+/* --- звук (визуальная имитация) --- */
+document.querySelectorAll('#pane-bg .sbtn').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('#pane-bg .sbtn').forEach(b=>b.classList.remove('playing'));
+    if (!btn.textContent.includes('выкл')) btn.classList.add('playing');
+  };
+});
+document.querySelectorAll('#pane-hints .sbtn, #pane-stops .sbtn, #pane-fx .sbtn, #pane-verdict .sbtn')
+  .forEach(btn=>{
+    btn.onclick = ()=>{
+      btn.classList.add('playing');
+      setTimeout(()=>btn.classList.remove('playing'), 900);
+    };
+  });
+document.getElementById('muteBtn').onclick = ()=>{
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('playing'));
+};
+
+renderMatrix();
+go('picker');
+</script>
+</body>
+</html>
