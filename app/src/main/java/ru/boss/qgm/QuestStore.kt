@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 
 /**
- * Работа с папкой квеста, выбранной через SAF.
+ * Работа с папкой квеста через SAF.
  * Папка содержит quest.json и аудиофайлы (в корне или в подкаталогах — индексируем всё дерево).
  */
 class QuestStore(private val context: Context) {
@@ -17,11 +17,21 @@ class QuestStore(private val context: Context) {
         context.contentResolver.takePersistableUriPermission(
             treeUri,
             android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         )
         val root = DocumentFile.fromTreeUri(context, treeUri) ?: return false
         tree = root
         val index = HashMap<String, Uri>()
         indexTree(root, index)
+        fileIndex = index
+        return true
+    }
+
+    /** Переключиться на подпапку (например, распакованный из zip квест). */
+    fun openDoc(dir: DocumentFile): Boolean {
+        tree = dir
+        val index = HashMap<String, Uri>()
+        indexTree(dir, index)
         fileIndex = index
         return true
     }
@@ -54,4 +64,28 @@ class QuestStore(private val context: Context) {
     }
 
     fun hasQuestJson(): Boolean = fileIndex.containsKey("quest.json")
+
+    companion object {
+        /** Папки-квесты внутри корня: сам корень (если quest.json в нём) + подпапки, где есть quest.json. */
+        fun questFoldersIn(root: DocumentFile): List<DocumentFile> {
+            val out = mutableListOf<DocumentFile>()
+            val seen = HashSet<String>()
+            if (root.isFileListed("quest.json")) out.add(root)
+            for (d in root.listFiles()) {
+                if (d.isDirectory && hasQuestJsonDeep(d) && seen.add(d.uri.toString())) out.add(d)
+            }
+            return out
+        }
+
+        private fun hasQuestJsonDeep(dir: DocumentFile): Boolean {
+            for (f in dir.listFiles()) {
+                if (!f.isDirectory && f.name?.lowercase() == "quest.json") return true
+                if (f.isDirectory && hasQuestJsonDeep(f)) return true
+            }
+            return false
+        }
+
+        private fun DocumentFile.isFileListed(name: String): Boolean =
+            listFiles().any { !it.isDirectory && it.name?.lowercase() == name }
+    }
 }

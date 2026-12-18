@@ -16,7 +16,11 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.documentfile.provider.DocumentFile
 import com.google.android.material.button.MaterialButton
+import java.io.InputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -26,12 +30,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var router: AudioRouter
     private lateinit var keyMap: KeyMapStore
 
+    /** Корневая папка (содержит подпапки-квесты). */
+    private var rootDoc: DocumentFile? = null
+
     /** Действие, для которого сейчас ждём нажатие клавиши пульта. */
     private var captureAction: String? = null
 
     private var quest: Quest? = null
     private var done: MutableSet<String> = HashSet()
     private var currentTaskId: String? = null
+
+    /** Uri активной папки квеста (ключ прогресса). */
+    private var activeQuestUri: String? = null
 
     private lateinit var screenPicker: View
     private lateinit var screenMatrix: View
@@ -43,6 +53,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val REQ_FOLDER = 42
+        private const val REQ_ZIP = 43
         private const val PREF_LAST_FOLDER = "last_folder"
     }
 
@@ -96,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.railMute).setOnClickListener { engine.stopFx() }
 
         findViewById<Button>(R.id.btnPickFolder).setOnClickListener { pickFolder() }
+        findViewById<Button>(R.id.btnImportZip).setOnClickListener { pickZip() }
         findViewById<Button>(R.id.btnChangeFolder).setOnClickListener { engine.stopAll(); pickFolder() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.btnSettingsBack).setOnClickListener { showMatrix() }
@@ -213,7 +225,10 @@ class MainActivity : AppCompatActivity() {
         allScreens().forEach { it.visibility = if (it == v) View.VISIBLE else View.GONE }
     }
 
-    private fun showPicker() = showScreen(screenPicker)
+    private fun showPicker() {
+        showScreen(screenPicker)
+        if (rootDoc != null) renderPicker()
+    }
     private fun showMatrix() {
         showScreen(screenMatrix)
         renderMatrix()
@@ -232,16 +247,13 @@ class MainActivity : AppCompatActivity() {
         sectionViews.forEach { (sid, v) -> v.visibility = if (sid == id) View.VISIBLE else View.GONE }
     }
 
-    // ---------- Выбор папки ----------
+    // ---------- Выбор папки / пикер квестов ----------
 
     private fun restoreLastFolder() {
         val last = getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, null)
-        if (last != null) {
-            if (openFolder(Uri.parse(last))) {
-                loadQuest()
-            } else {
-                showPicker()
-            }
+        if (last != null && openRoot(Uri.parse(last))) {
+            // если в корне лежит quest.json напрямую (старое поведение) — сразу открываем
+            if (store.hasQuestJson()) loadQuest() else renderPicker()
         } else {
             showPicker()
         }
@@ -249,31 +261,48 @@ class MainActivity : AppCompatActivity() {
 
     private fun pickFolder() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQ_FOLDER)
+    }
+
+    private fun pickZip() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+        }
+        startActivityForResult(intent, REQ_ZIP)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_FOLDER && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            getSharedPreferences("prefs", MODE_PRIVATE).edit()
-                .putString(PREF_LAST_FOLDER, uri.toString()).apply()
-            if (openFolder(uri) && store.hasQuestJson()) {
-                loadQuest()
-            } else {
-                captureAction = null
-                showPicker()
-                findViewById<TextView>(R.id.tvPickerHint).text =
-                    "В выбранной папке нет читаемого quest.json.\nПоложите quest.json и аудиофайлы в папку и выберите её ещё раз."
+        when (requestCode) {
+            REQ_FOLDER -> {
+                if (resultCode != RESULT_OK) return
+                val uri = data?.data ?: return
+                getSharedPreferences("prefs", MODE_PRIVATE).edit()
+                    .putString(PREF_LAST_FOLDER, uri.toString()).apply()
+                if (openRoot(uri)) {
+                    if (store.hasQuestJson()) loadQuest() else renderPicker()
+                } else {
+                    showPicker()
+                }
+            }
+            REQ_ZIP -> {
+                if (resultCode != RESULT_OK) return
+                val uri = data?.data ?: return
+                importZip(uri)
             }
         }
     }
 
-    private fun openFolder(uri: Uri): Boolean = try {
+    private fun openRoot(uri: Uri): Boolean = try {
         store.open(uri)
+        rootDoc = DocumentFile.fromTreeUri(this, uri)
+        true
     } catch (e: Exception) {
         false
     }
@@ -287,9 +316,133 @@ class MainActivity : AppCompatActivity() {
                 "quest.json не читается или не содержит заданий.\nПроверьте формат (см. README)."
             return
         }
-        val folder = getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, "")!!
+        val folder = activeQuestUri
+            ?: getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, "")!!
         done = progress.loadDone(folder)
         showMatrix()
+    }
+
+    // ---------- Пикер: список квестов + импорт ZIP ----------
+
+    private fun renderPicker() {
+        val root = rootDoc ?: return
+        val list = findViewById<LinearLayout>(R.id.listQuests)
+        list.removeAllViews()
+        val hint = findViewById<TextView>(R.id.tvPickerHint)
+        hint.text = "Квесты в выбранной папке:"
+
+        val quests = QuestStore.questFoldersIn(root)
+        if (quests.isEmpty()) {
+            val tv = TextView(this)
+            tv.text = "Пока пусто. Импортируйте zip с квестом (quest.json + аудио)\nили скопируйте папку квеста сюда."
+            tv.setTextColor(Color.parseColor("#5E6B78"))
+            tv.setPadding(0, 24, 0, 24)
+            list.addView(tv)
+        }
+        for (qf in quests) {
+            val b = MaterialButton(this)
+            b.text = "▶  " + (qf.name ?: "квест")
+            b.isAllCaps = false
+            b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+            b.setTextColor(Color.parseColor("#D7DEE5"))
+            val dp = resources.displayMetrics.density
+            b.setPadding((14 * dp).toInt(), (14 * dp).toInt(), (14 * dp).toInt(), (14 * dp).toInt())
+            b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = (6 * dp).toInt()
+            }
+            b.setOnClickListener { openQuestFolder(qf) }
+            list.addView(b)
+        }
+    }
+
+    private fun openQuestFolder(dir: DocumentFile) {
+        engine.stopAll()
+        store.openDoc(dir)
+        activeQuestUri = dir.uri.toString()
+        loadQuest()
+    }
+
+    /** Распаковать zip в новую подпапку корня; подпапка = имя zip. */
+    private fun importZip(zipUri: Uri) {
+        val root = rootDoc
+        if (root == null) {
+            Toast.makeText(this, "Сначала выберите папку для квестов", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val zipName = queryDisplayName(zipUri) ?: "quest.zip"
+            val base = zipName.removeSuffix(".zip").removeSuffix(".ZIP").ifBlank { "quest" }
+            var dirName = base
+            var n = 2
+            while (root.findDir(dirName) != null) dirName = "$base ($n)"; n++
+            val target = root.createDirectory(dirName)
+                ?: throw IllegalStateException("Не удалось создать подпапку $dirName")
+
+            val stream: InputStream = contentResolver.openInputStream(zipUri)
+                ?: throw IllegalStateException("Не удалось открыть zip")
+            var count = 0
+            stream.use { input ->
+                ZipInputStream(input).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        if (entry.isDirectory) {
+                            zip.closeEntry(); continue
+                        }
+                        val rel = sanitizeZipPath(entry.name)
+                        if (rel.isEmpty()) { zip.closeEntry(); continue }
+                        var dir = target
+                        val parts = rel.split("/").dropLast(1)
+                        for (p in parts) {
+                            dir = dir.findDir(p) ?: dir.createDirectory(p) ?: break
+                        }
+                        val fileName = rel.substringAfterLast("/")
+                        val mime = mimeFor(fileName)
+                        dir.createFile(mime, fileName)?.let {
+                            contentResolver.openOutputStream(it.uri)?.use { out -> zip.copyTo(out) }
+                            count++
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            }
+            Toast.makeText(this, "Импортировано файлов: $count", Toast.LENGTH_SHORT).show()
+            renderPicker()
+            // сразу открываем импортированный квест, если в нём есть quest.json
+            if (target.findFile("quest.json") != null) openQuestFolder(target)
+            else renderPicker()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Защита от zip-slip: убираем абсолютные пути и «..». */
+    private fun sanitizeZipPath(name: String): String {
+        val parts = name.replace("\\\\", "/").split("/")
+        val clean = parts.filter { it.isNotBlank() && it != "." && it != ".." }
+        return clean.joinToString("/")
+    }
+
+    private fun mimeFor(name: String): String = when (name.substringAfterLast(".", "").lowercase()) {
+        "json" -> "application/json"
+        "wav" -> "audio/x-wav"
+        "mp3" -> "audio/mpeg"
+        "ogg" -> "audio/ogg"
+        "m4a" -> "audio/mp4"
+        "txt" -> "text/plain"
+        else -> "application/octet-stream"
+    }
+
+    private fun queryDisplayName(uri: Uri): String? = try {
+        contentResolver.query(uri, null, null, null, null)?.use { c ->
+            val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
+        }
+    } catch (e: Exception) { null }
+
+    private fun DocumentFile.findDir(name: String): DocumentFile? {
+        val needle = name.lowercase()
+        return listFiles().firstOrNull { it.isDirectory && it.name?.lowercase() == needle }
     }
 
     // ---------- Матрица заданий ----------
