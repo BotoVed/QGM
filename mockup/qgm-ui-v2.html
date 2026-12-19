@@ -125,12 +125,31 @@
   .qbar button:active{transform:scale(.97)}
   .qbar .pause{color:var(--acc)}
   .qbar .stop{color:var(--bad)}
-  .scenes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scenes{display:grid;grid-template-columns:1fr;gap:10px}
+  .scene{display:flex;align-items:center;gap:14px}
+  .scene .n{font-size:13px}
+  .scene .nm{margin-top:0;flex:1}
+  .scene.done::after{position:static;content:'check';font-family:'Material Icons';font-size:18px;color:var(--ok)}
+  .rows{display:flex;flex-direction:column;gap:8px}
+  .rowbtn{display:flex;align-items:center;gap:12px;padding:11px 16px;border:none;border-radius:6px;
+    background:#16191E;color:#C3CAD2;font-size:12px;font-weight:600;cursor:pointer;text-align:left;
+    box-shadow:0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.03)}
+  .rowbtn .num{font-family:ui-monospace,'SF Mono',monospace;font-size:16px;font-weight:600;color:var(--acc);width:20px}
+  .rowbtn .lbl{flex:1}
+  .rowbtn .mi{font-size:18px;color:var(--txt3)}
+  .rowbtn.hint .mi{color:var(--acc)}
+  .rowbtn.sm{padding:9px 14px}
+  .rowbtn.sm .num{font-size:14px;width:16px}
+  .rowbtn.sm .lbl{font-size:11px;color:var(--txt2);font-weight:400}
+  .ico{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;padding:12px 0}
+  .ico .num{font-family:ui-monospace,'SF Mono',monospace;font-size:13px;font-weight:600}
+  .ico .mi{font-size:20px}
   .scene{background:var(--card);border-radius:4px;padding:14px;box-shadow:var(--shadow);
     cursor:pointer;border:1px solid transparent;transition:.15s;position:relative}
   .scene.cur{border-color:rgba(232,184,96,.4);background:var(--acc-soft)}
-  .scene .n{font-family:ui-monospace,monospace;font-size:11px;color:var(--acc);font-weight:600}
-  .scene .nm{font-size:13px;font-weight:600;margin-top:4px}
+  .scene .n{font-family:ui-monospace,monospace;font-size:12px;color:var(--acc);font-weight:600}
+  .scene .nm{font-size:14px;font-weight:600;margin-top:0}
   .scene.done{opacity:.45}
   .scene.done::after{content:'check';font-family:'Material Icons';position:absolute;top:10px;right:10px;
     font-size:16px;color:var(--ok)}
@@ -318,11 +337,11 @@
           <div class="scene cur"><div class="n">02</div><div class="nm">Витраж в библиотеке</div></div>
           <div class="scene"><div class="n">03</div><div class="nm">Чердак и цифры</div></div>
         </div>
-        <h2>Быстрые реплики</h2>
-        <div class="btnrow">
-          <button class="btn"><span class="big">1</span><span class="mi">casino</span><span>misc</span></button>
-          <button class="btn"><span class="big">2</span><span class="mi">casino</span><span>misc</span></button>
-          <button class="btn"><span class="big">3</span><span class="mi">casino</span><span>misc</span></button>
+        <h2>Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
+        <div class="rows">
+          <button class="rowbtn sm"><span class="num">1</span><span class="lbl">Время идёт</span><span class="mi">schedule</span></button>
+          <button class="rowbtn sm"><span class="num">2</span><span class="lbl">Вы не одни</span><span class="mi">directions_walk</span></button>
+          <button class="rowbtn sm"><span class="num">3</span><span class="lbl">Пять минут</span><span class="mi">hourglass_empty</span></button>
         </div>
       </div>
 
@@ -332,16 +351,16 @@
           Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
         <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
         <h2>Подсказки</h2>
-        <div class="btnrow">
-          <button class="btn hint"><span class="big">1</span><span class="mi">hearing</span><span>Тишина</span></button>
-          <button class="btn hint"><span class="big">2</span><span class="mi">wb_sunny</span><span>Отражения</span></button>
-          <button class="btn hint"><span class="big">3</span><span class="mi">pin</span><span>Числа</span></button>
+        <div class="rows">
+          <button class="rowbtn hint"><span class="num">1</span><span class="lbl">Тишина — прислушайтесь</span></button>
+          <button class="rowbtn hint"><span class="num">2</span><span class="lbl">Отражения</span></button>
+          <button class="rowbtn hint"><span class="num">3</span><span class="lbl">Числа</span></button>
         </div>
         <h2>Остановки</h2>
         <div class="btnrow">
-          <button class="btn stop"><span class="big">1</span><span class="mi">front_hand</span><span>Стоп</span></button>
-          <button class="btn stop"><span class="big">2</span><span class="mi">front_hand</span><span>Стоп</span></button>
-          <button class="btn stop"><span class="big">3</span><span class="mi">front_hand</span><span>Стоп</span></button>
+          <button class="btn stop ico"><span class="num">1</span><span class="mi">front_hand</span></button>
+          <button class="btn stop ico"><span class="num">2</span><span class="mi">front_hand</span></button>
+          <button class="btn stop ico"><span class="num">3</span><span class="mi">front_hand</span></button>
         </div>
         <h2>Фон</h2>
         <div class="btnrow">
