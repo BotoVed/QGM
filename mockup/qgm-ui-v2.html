@@ -153,6 +153,12 @@
   .scene.done{opacity:.45}
   .scene.done::after{content:'check';font-family:'Material Icons';position:absolute;top:10px;right:10px;
     font-size:16px;color:var(--ok)}
+  .seg{display:flex;background:var(--card);border-radius:6px;padding:4px;gap:4px;box-shadow:var(--shadow);
+    border:1px solid rgba(255,255,255,.03);margin-top:4px}
+  .seg button{flex:1;padding:9px 0;border:none;border-radius:4px;background:none;color:var(--txt3);
+    font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  .seg button.on{background:#22262C;color:var(--txt);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .seg button .mi{font-size:16px}
   .sceneview{display:none}
   .sceneview.on{display:block;animation:fade .18s ease}
   .btnrow{display:flex;gap:8px;margin-top:10px}
@@ -330,18 +336,24 @@
         <button><span class="mi">restart_alt</span> Рестарт</button>
       </div>
 
+      <div class="seg">
+        <button class="on" id="segScenes"><span class="mi">theaters</span> Сцены</button>
+        <button id="segReplies"><span class="mi">campaign</span> Реплики</button>
+      </div>
+
       <div id="qScenes">
-        <h2>Сцены</h2>
+        <h2 style="margin-top:14px">Сцены</h2>
         <div class="scenes">
           <div class="scene done"><div class="n">01</div><div class="nm">Шёпот в холле</div></div>
           <div class="scene cur"><div class="n">02</div><div class="nm">Витраж в библиотеке</div></div>
           <div class="scene"><div class="n">03</div><div class="nm">Чердак и цифры</div></div>
         </div>
-        <h2>Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
-        <div class="rows">
+        <h2 style="margin-top:14px">Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
+        <div class="rows" id="qReplies" style="display:none">
           <button class="rowbtn sm"><span class="num">1</span><span class="lbl">Время идёт</span><span class="mi">schedule</span></button>
           <button class="rowbtn sm"><span class="num">2</span><span class="lbl">Вы не одни</span><span class="mi">directions_walk</span></button>
           <button class="rowbtn sm"><span class="num">3</span><span class="lbl">Пять минут</span><span class="mi">hourglass_empty</span></button>
+          <button class="rowbtn sm"><span class="num">4</span><span class="lbl">Тайминга нет</span><span class="mi">hourglass_empty</span></button>
         </div>
       </div>
 
@@ -372,6 +384,15 @@
       </div>
 
       <script>
+        // сегменты Сцены/Реплики
+        document.getElementById('segScenes').addEventListener('click',()=>{
+          segScenes.classList.add('on'); segReplies.classList.remove('on');
+          qScenes.style.display='block'; qReplies.style.display='none';
+        });
+        document.getElementById('segReplies').addEventListener('click',()=>{
+          segReplies.classList.add('on'); segScenes.classList.remove('on');
+          qReplies.style.display='flex'; qScenes.style.display='none';
+        });
         // тап по сцене в списке → экран сцены
         document.querySelectorAll('#qScenes .scene').forEach(s=>s.addEventListener('click',()=>{
           document.getElementById('qScenes').style.display='none';
