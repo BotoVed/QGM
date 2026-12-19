@@ -489,11 +489,11 @@ class MainActivity : AppCompatActivity() {
     private fun makeTile(title: String, coverUri: Uri?): View {
         val dp = resources.displayMetrics.density
         val frame = FrameLayout(this)
+        frame.elevation = (4 * dp).toInt().toFloat()
         val img = ImageView(this)
         img.scaleType = ImageView.ScaleType.CENTER_CROP
         val fallback = TextView(this)
-        fallback.background = this.getDrawable(R.drawable.rail_btn)
-        fallback.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+        fallback.background = this.getDrawable(R.drawable.bg_poster)
         fallback.gravity = Gravity.CENTER
         fallback.text = "◆"
         fallback.textSize = 30f
@@ -518,13 +518,12 @@ class MainActivity : AppCompatActivity() {
         if (loaded) frame.addView(img)
 
         val lbl = TextView(this)
-        lbl.text = title
-        lbl.setTextColor(Color.parseColor("#D7DEE5"))
+        lbl.text = "  $title"
+        lbl.setTextColor(Color.parseColor("#E8ECF1"))
         lbl.textSize = 13f
-        lbl.gravity = Gravity.START
-        lbl.background = this.getDrawable(R.drawable.rail_btn)
-        lbl.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#CC15191E"))
-        lbl.setPadding((10 * dp).toInt(), (6 * dp).toInt(), (10 * dp).toInt(), (6 * dp).toInt())
+        lbl.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        lbl.background = this.getDrawable(R.drawable.bg_btn_dark)
+        lbl.setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (8 * dp).toInt())
         val flp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
         frame.addView(lbl, flp)
         frame.minimumHeight = (150 * dp).toInt()
@@ -584,8 +583,7 @@ class MainActivity : AppCompatActivity() {
         c.text = text
         c.textSize = 11f
         c.setTextColor(Color.parseColor("#8D99A6"))
-        c.background = this.getDrawable(R.drawable.rail_btn)
-        c.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+        c.background = this.getDrawable(R.drawable.bg_chip)
         c.setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.marginEnd = (6 * dp).toInt()
@@ -716,12 +714,12 @@ class MainActivity : AppCompatActivity() {
             if (q.prep.isEmpty()) View.GONE else View.VISIBLE
         val checks = ArrayList<CheckBox>()
         for (item in q.prep) {
+            val dp = resources.displayMetrics.density
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
-            row.background = this.getDrawable(R.drawable.rail_btn)
-            row.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A2025"))
-            val dp = resources.displayMetrics.density
+            row.background = this.getDrawable(R.drawable.bg_card)
+            row.elevation = (2 * dp).toInt().toFloat()
             row.setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             lp.bottomMargin = (6 * dp).toInt()
@@ -771,41 +769,41 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
-            row.layoutParams = linearParams()
+            val rlp = linearParams(); rlp.bottomMargin = (10 * dp).toInt()
+            row.layoutParams = rlp
 
             val main = Button(this)
             main.isAllCaps = false
             main.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            main.background = this.getDrawable(R.drawable.rail_btn)
-            val tint = when {
-                isCur -> "#3A3320"
-                isDone -> "#181D22"
-                else -> "#1B2127"
-            }
-            main.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(tint))
-            val txt = (if (task.num in 1..9) "0" else "") + "${task.num}   " + task.name + if (isDone) "   ✔" else ""
-            main.text = txt
+            main.background = this.getDrawable(when {
+                isCur -> R.drawable.bg_btn_current
+                isDone -> R.drawable.bg_card_dark
+                else -> R.drawable.bg_btn_dark
+            })
+            val numStr = (if (task.num in 1..9) "0" else "") + task.num
+            val suffix = if (isDone) "   ✔" else ""
+            main.text = numbered(numStr, task.name + suffix)
             main.setTextColor(Color.parseColor(if (isDone) "#5E6B78" else "#D7DEE5"))
             main.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
-            main.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            main.layoutParams = LinearLayout.LayoutParams(0, (46 * dp).toInt(), 1f)
             row.addView(main)
 
-            val info = MaterialButton(this)
+            val info = Button(this)
             info.text = "ℹ"
             info.isAllCaps = false
-            info.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+            info.background = this.getDrawable(R.drawable.bg_btn_neutral)
             info.setTextColor(Color.parseColor("#8D99A6"))
-            info.layoutParams = LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()).apply {
+            info.layoutParams = LinearLayout.LayoutParams((46 * dp).toInt(), (46 * dp).toInt()).apply {
                 marginStart = (8 * dp).toInt()
             }
             row.addView(info)
 
-            val play = MaterialButton(this)
+            val play = Button(this)
             play.text = "▶"
             play.isAllCaps = false
-            play.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+            play.background = this.getDrawable(R.drawable.bg_btn_neutral)
             play.setTextColor(Color.parseColor("#C9A96A"))
-            play.layoutParams = LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()).apply {
+            play.layoutParams = LinearLayout.LayoutParams((46 * dp).toInt(), (46 * dp).toInt()).apply {
                 marginStart = (6 * dp).toInt()
             }
             row.addView(play)
@@ -813,10 +811,11 @@ class MainActivity : AppCompatActivity() {
             // раскрывающиеся подробности (аккордеон)
             val details = LinearLayout(this)
             details.orientation = LinearLayout.VERTICAL
-            details.background = this.getDrawable(R.drawable.rail_btn)
-            details.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A2025"))
+            details.background = this.getDrawable(R.drawable.bg_card)
+            details.elevation = (3 * dp).toInt().toFloat()
             details.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
             details.visibility = View.GONE
+            details.tag = "details"
             val dlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             dlp.bottomMargin = (8 * dp).toInt()
             details.layoutParams = dlp
@@ -862,9 +861,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun closeAllDetails() {
         val container = findViewById<LinearLayout>(R.id.scenesContainer)
-        for (i in 1 until container.childCount) {
+        for (i in 0 until container.childCount) {
             val v = container.getChildAt(i)
-            if (v is LinearLayout) v.visibility = View.GONE
+            if (v.tag == "details") v.visibility = View.GONE
         }
     }
 
@@ -882,13 +881,20 @@ class MainActivity : AppCompatActivity() {
         val b = Button(this)
         b.isAllCaps = false
         b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        b.background = this.getDrawable(R.drawable.rail_btn)
-        b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
-        b.text = "$num   $label"
-        b.setTextColor(Color.parseColor("#C4CDD6"))
+        b.background = this.getDrawable(R.drawable.bg_btn_dark)
+        b.text = numbered(num, label)
         val dp = resources.displayMetrics.density
-        b.setPadding((14 * dp).toInt(), (9 * dp).toInt(), (14 * dp).toInt(), (9 * dp).toInt())
+        b.setPadding((14 * dp).toInt(), (10 * dp).toInt(), (14 * dp).toInt(), (10 * dp).toInt())
         return b
+    }
+
+    /** «1  подпись» — номер янтарным, подпись обычным цветом. */
+    private fun numbered(num: String, label: String): CharSequence {
+        if (num.isEmpty()) return label
+        val ss = android.text.SpannableStringBuilder("$num   $label")
+        ss.setSpan(android.text.style.ForegroundColorSpan(Color.parseColor("#C9A96A")), 0, num.length, android.text.SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+        ss.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, num.length, android.text.SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return ss
     }
 
     // ---------- ВКЛАДКА СЦЕНА (управление) ----------
@@ -977,9 +983,8 @@ class MainActivity : AppCompatActivity() {
             val b = Button(this)
             b.isAllCaps = false
             b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            b.background = this.getDrawable(R.drawable.rail_btn)
-            b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#242A31"))
-            b.text = "${i + 1}   ${ref.label}"
+            b.background = this.getDrawable(R.drawable.bg_btn_hint)
+            b.text = numbered("${i + 1}", ref.label)
             b.setTextColor(Color.parseColor("#D7DEE5"))
             val dp = resources.displayMetrics.density
             b.setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
@@ -1004,8 +1009,7 @@ class MainActivity : AppCompatActivity() {
         stopBg.isAllCaps = false
         stopBg.text = "⏹"
         stopBg.textSize = 16f
-        stopBg.background = this.getDrawable(R.drawable.rail_btn)
-        stopBg.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+        stopBg.background = this.getDrawable(R.drawable.bg_btn_dark)
         stopBg.setTextColor(Color.parseColor("#D69E9E"))
         stopBg.setOnClickListener { engine.stopBg(); renderDash() }
         stopBg.layoutParams = pictParams()
@@ -1036,8 +1040,7 @@ class MainActivity : AppCompatActivity() {
         b.isAllCaps = false
         b.text = if (num.isEmpty()) icon else "$num $icon"
         b.textSize = 15f
-        b.background = this.getDrawable(R.drawable.rail_btn)
-        b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+        b.background = this.getDrawable(R.drawable.bg_btn_dark)
         b.setTextColor(Color.parseColor("#C9A96A"))
         return b
     }
@@ -1131,8 +1134,7 @@ class MainActivity : AppCompatActivity() {
             if (opt.signature == selected) row.text = "◉  ${opt.name}" + (sub?.let { "   ·   $it" } ?: "")
             row.isAllCaps = false
             row.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            row.background = this.getDrawable(R.drawable.rail_btn)
-            row.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#171C21"))
+            row.background = this.getDrawable(R.drawable.bg_card_dark)
             row.setTextColor(Color.parseColor(if (opt.signature == selected) "#EED9A8" else "#C4CDD6"))
             val dp = resources.displayMetrics.density
             row.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
