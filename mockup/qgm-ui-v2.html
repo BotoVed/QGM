@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>QGM 2.0 — мокап</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 <style>
+  .mi{font-family:'Material Icons';font-weight:normal;font-style:normal;font-size:20px;
+    line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;
+    white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';
+    -webkit-font-smoothing:antialiased;vertical-align:middle}
   /* ============ TOKENS ============ */
   :root{
     --bg:#0B0E12;          /* 60% base */
@@ -18,7 +23,7 @@
     --acc-soft:rgba(232,184,96,.08);
     --ok:#5FD08A;
     --bad:#E06B6B;
-    --r:16px;
+    --r:4px;               /* базовое скругление (8/4=2, компактные радиусы) */
     --shadow:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
   }
   *{margin:0;padding:0;box-sizing:border-box}
@@ -31,7 +36,7 @@
   }
   /* ============ PHONE FRAME ============ */
   .phone{
-    width:375px;height:812px;background:var(--bg);border-radius:44px;
+    width:375px;height:812px;background:var(--bg);border-radius:11px;
     border:1px solid #1a1f26;box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 8px #101418;
     overflow:hidden;display:flex;flex-direction:column;position:relative;
   }
@@ -39,9 +44,9 @@
     padding:0 28px 6px;font-size:11px;color:var(--txt2)}
   /* ============ HEADER ============ */
   header{padding:8px 20px 12px;display:flex;align-items:center;gap:12px}
-  .h-cover{width:44px;height:44px;border-radius:12px;flex:none;
+  .h-cover{width:44px;height:44px;border-radius:4px;flex:none;
     background:linear-gradient(135deg,#2a2438,#0f1520 55%),radial-gradient(circle at 70% 30%,rgba(232,184,96,.35),transparent 60%);
-    display:flex;align-items:center;justify-content:center;font-size:20px;
+    display:flex;align-items:center;justify-content:center;font-size:22px;
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   .h-title{font-size:16px;font-weight:600}
   .h-sub{font-size:12px;color:var(--txt3);margin-top:2px}
@@ -66,16 +71,16 @@
       radial-gradient(90% 90% at 80% 10%, rgba(232,184,96,.18), transparent 55%),
       radial-gradient(70% 60% at 20% 90%, rgba(120,90,200,.15), transparent 60%),
       linear-gradient(160deg,#232030,#0E1216 60%);
-    display:flex;align-items:flex-end;box-shadow:var(--shadow);
+    display:flex;align-items:flex-end;box-shadow:var(--shadow);border-radius:5px;
   }
   .cover::after{content:"";position:absolute;inset:0;
     background:radial-gradient(40% 30% at 70% 35%, rgba(255,255,255,.05), transparent)}
-  .cover .whisper{position:absolute;top:26px;right:22px;font-size:44px;opacity:.9;filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
+  .cover .whisper{position:absolute;top:22px;right:20px;font-size:56px;opacity:.9;color:var(--acc);filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
   .cover .ct{padding:18px}
   .cover .ct b{font-size:22px;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.6)}
   .cover .ct span{display:block;font-size:12px;color:var(--txt2);margin-top:4px}
   .meta{display:flex;gap:8px;margin-top:12px}
-  .chip{background:var(--card);border-radius:999px;padding:8px 14px;font-size:12px;color:var(--txt2);
+  .chip{background:var(--card);border-radius:4px;padding:8px 14px;font-size:12px;color:var(--txt2);
     box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.03)}
   .desc{font-size:14px;line-height:1.65;color:var(--txt2);font-weight:400}
   /* ============ TAB: DASHBOARD ============ */
@@ -86,19 +91,20 @@
   .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);
     animation:pulse 1.6s infinite}
   @keyframes pulse{50%{opacity:.4}}
-  .prog{height:6px;background:var(--card2);border-radius:999px;margin-top:14px;overflow:hidden}
+  .prog{height:6px;background:var(--card2);border-radius:2px;margin-top:14px;overflow:hidden}
   .prog i{display:block;height:100%;width:66%;border-radius:999px;
     background:linear-gradient(90deg,var(--acc),#f4d089);box-shadow:0 0 10px rgba(232,184,96,.4)}
   .kv{display:flex;align-items:center;gap:12px}
-  .kv .ic{width:38px;height:38px;border-radius:12px;background:var(--acc-soft);display:flex;
-    align-items:center;justify-content:center;font-size:17px;flex:none}
+  .kv .ic{width:38px;height:38px;border-radius:4px;background:var(--acc-soft);display:flex;
+    align-items:center;justify-content:center;flex:none}
+  .kv .ic .mi{font-size:20px;color:var(--acc)}
   .kv .l{font-size:12px;color:var(--txt3)}
   .kv .v{font-size:14px;font-weight:600;margin-top:2px}
   .kv .v small{font-weight:400;color:var(--txt2);font-size:12px}
   /* ============ TAB: PREP ============ */
   .prep-item{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
   .prep-item+.prep-item{border-top:1px solid var(--line)}
-  .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--txt3);flex:none;
+  .box{width:22px;height:22px;border-radius:2px;border:2px solid var(--txt3);flex:none;
     display:flex;align-items:center;justify-content:center;transition:.15s;font-size:13px;color:#0b0e12}
   .prep-item.done .box{background:var(--ok);border-color:var(--ok)}
   .prep-item .t{font-size:14px;font-weight:400;flex:1}
@@ -115,23 +121,26 @@
   /* ============ TAB: QUEST ============ */
   .qbar{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:6px 0 10px;
     background:linear-gradient(var(--bg) 70%,transparent)}
-  .qbar button{flex:1;padding:10px 0;border:none;border-radius:12px;background:var(--card);
-    color:var(--txt2);font-size:12px;font-weight:600;box-shadow:var(--shadow);cursor:pointer}
+  .qbar button{flex:1;padding:10px 0;border:none;border-radius:4px;background:var(--card);
+    color:var(--txt2);font-size:12px;font-weight:600;box-shadow:var(--shadow);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px}
+  .qbar button .mi{font-size:16px}
   .qbar button:active{transform:scale(.97)}
   .qbar .pause{color:var(--acc)}
   .qbar .stop{color:var(--bad)}
   .scenes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .scene{background:var(--card);border-radius:14px;padding:14px;box-shadow:var(--shadow);
-    cursor:pointer;border:1px solid transparent;transition:.15s}
+  .scene{background:var(--card);border-radius:4px;padding:14px;box-shadow:var(--shadow);
+    cursor:pointer;border:1px solid transparent;transition:.15s;position:relative}
   .scene.cur{border-color:rgba(232,184,96,.4);background:var(--acc-soft)}
   .scene .n{font-family:ui-monospace,monospace;font-size:11px;color:var(--acc);font-weight:600}
   .scene .nm{font-size:13px;font-weight:600;margin-top:4px}
   .scene.done{opacity:.45}
-  .scene.done .nm::after{content:"  ✔";color:var(--ok)}
+  .scene.done::after{content:'check';font-family:'Material Icons';position:absolute;top:10px;right:10px;
+    font-size:16px;color:var(--ok)}
   .sceneview{display:none}
   .sceneview.on{display:block;animation:fade .18s ease}
   .btnrow{display:flex;gap:8px;margin-top:10px}
-  .btn{flex:1;padding:13px 0;border:none;border-radius:14px;background:var(--card);
+  .btn{flex:1;padding:13px 0;border:none;border-radius:4px;background:var(--card);
     color:var(--txt);font-size:13px;font-weight:600;box-shadow:var(--shadow);cursor:pointer;
     border:1px solid rgba(255,255,255,.04)}
   .btn:active{transform:scale(.97)}
@@ -139,21 +148,18 @@
   .btn.stop{color:var(--bad)}
   .btn.ok{background:rgba(95,208,138,.1);border-color:rgba(95,208,138,.3);color:var(--ok)}
   .btn.wide{width:100%}
-  .sol{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--card2);
-    font-size:13px;color:var(--txt2);cursor:pointer;position:relative;overflow:hidden}
-  .sol.blurred{color:transparent;text-shadow:0 0 8px rgba(255,255,255,.25)}
-  .sol.blurred::before{content:"Нажмите, чтобы показать разгадку";position:absolute;inset:0;
-    display:flex;align-items:center;justify-content:center;color:var(--txt3);text-shadow:none;font-size:12px}
+  .sol{margin-top:12px;padding:14px 16px;border-radius:4px;background:var(--card2);
+    font-size:13px;color:var(--txt2);display:flex;align-items:center;gap:10px}
   .tasktext{font-size:15px;line-height:1.6;font-weight:400}
   /* ============ BOTTOM NAV ============ */
   nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding:8px 8px 20px}
   nav button{flex:1;background:none;border:none;color:var(--txt3);font-size:10px;font-weight:600;
-    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;border-radius:12px}
-  nav button .i{font-size:20px;line-height:1}
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;border-radius:4px}
+  nav button .mi{font-size:22px}
   nav button.on{color:var(--acc)}
-  nav button.on .i{filter:drop-shadow(0 0 8px rgba(232,184,96,.5))}
+  nav button.on .mi{filter:drop-shadow(0 0 8px rgba(232,184,96,.5))}
   .home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;
-    border-radius:999px;background:#2a323c}
+    border-radius:2px;background:#2a323c}
 </style>
 </head>
 <body>
@@ -161,7 +167,7 @@
   <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
 
   <header>
-    <div class="h-cover">🕯️</div>
+    <div class="h-cover"><span class="mi">hearing</span></div>
     <div>
       <div class="h-title">Дом шёпота</div>
       <div class="h-sub">Тестовый квест · 3 задания</div>
@@ -173,13 +179,13 @@
     <!-- ================= ИНФО ================= -->
     <section class="tab" id="tab-info">
       <div class="cover">
-        <div class="whisper">🫧</div>
+        <div class="whisper"><span class="mi" style="font-size:56px">graphic_eq</span></div>
         <div class="ct"><b>Дом шёпота</b><span>Атмосферный квест на 60–90 минут</span></div>
       </div>
       <div class="meta">
-        <div class="chip">⏱ ~75 мин</div>
-        <div class="chip">🎭 2–8 игроков</div>
-        <div class="chip">🔊 3 задания</div>
+        <div class="chip"><span class="mi" style="font-size:14px">schedule</span> ~75 мин</div>
+        <div class="chip"><span class="mi" style="font-size:14px">groups</span> 2–8 игроков</div>
+        <div class="chip"><span class="mi" style="font-size:14px">assignment</span> 3 задания</div>
       </div>
       <h2>О квесте</h2>
       <div class="card"><p class="desc">Старый дом на окраине города давно пустует — но ночами из его окон
@@ -201,15 +207,15 @@
       </div>
       <h2>Сейчас в игре</h2>
       <div class="card kv">
-        <div class="ic">🎵</div>
+        <div class="ic"><span class="mi">music_note</span></div>
         <div><div class="l">Фоновое сопровождение</div><div class="v">Тревожное · <small>зациклено</small></div></div>
       </div>
       <div class="card kv">
-        <div class="ic">🗣️</div>
+        <div class="ic"><span class="mi">record_voice_over</span></div>
         <div><div class="l">Последняя реплика</div><div class="v">Стоп 2 — «Не туда» <small>· 2 мин назад</small></div></div>
       </div>
       <div class="card kv">
-        <div class="ic">📍</div>
+        <div class="ic"><span class="mi">place</span></div>
         <div><div class="l">Текущая сцена</div><div class="v">2. Витраж в библиотеке</div></div>
       </div>
     </section>
@@ -218,22 +224,22 @@
     <section class="tab" id="tab-prep">
       <h2>Чеклист перед стартом</h2>
       <div class="card" style="padding:4px 0" id="prepList">
-        <div class="prep-item done"><div class="box">✓</div><div><div class="t">Квест загружен</div><div class="s">«Дом шёпота» импортирован</div></div></div>
+        <div class="prep-item done"><div class="box"><span class="mi" style="font-size:16px">check</span></div><div><div class="t">Квест загружен</div><div class="s">«Дом шёпота» импортирован</div></div></div>
         <div class="prep-item"><div class="box"></div><div><div class="t">Колонка подключена</div><div class="s">Bluetooth-аудиовыход выбран</div></div></div>
         <div class="prep-item"><div class="box"></div><div><div class="t">Пульт проверен</div><div class="s">BT-клавиатура: подсказки и стопы</div></div></div>
         <div class="prep-item"><div class="box"></div><div><div class="t">Фон прослушан</div><div class="s">Спокойный / тревожный / активный</div></div></div>
         <div class="prep-item"><div class="box"></div><div><div class="t">Батарея &gt; 50%</div><div class="s">Телефон и колонка</div></div></div>
       </div>
-      <div class="ready" id="ready">✓ Всё готово — можно стартовать</div>
+      <div class="ready" id="ready"><span class="mi" style="font-size:16px">check_circle</span> Всё готово — можно стартовать</div>
       <button class="cta" id="startBtn" disabled>Старт квеста</button>
     </section>
 
     <!-- ================= КВЕСТ ================= -->
     <section class="tab on" id="tab-quest">
       <div class="qbar">
-        <button class="pause">⏸ Пауза</button>
-        <button class="stop">⏹ Стоп</button>
-        <button>⟳ Рестарт</button>
+        <button class="pause"><span class="mi">pause</span> Пауза</button>
+        <button class="stop"><span class="mi">stop</span> Стоп</button>
+        <button><span class="mi">restart_alt</span> Рестарт</button>
       </div>
 
       <div id="qScenes">
@@ -253,18 +259,18 @@
         <h2>Сцена 02 · Витраж в библиотеке</h2>
         <div class="card"><p class="tasktext">В библиотеке стоит витраж, разбитый на семь частей.
           Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
-        <div class="sol blurred" onclick="this.classList.toggle('blurred')">Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
+        <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
         <h2>Подсказки</h2>
         <div class="btnrow"><button class="btn hint">1 · Тишина</button><button class="btn hint">2 · Отражения</button><button class="btn hint">3 · Числа</button></div>
         <h2>Остановки</h2>
         <div class="btnrow"><button class="btn stop">1</button><button class="btn stop">2</button><button class="btn stop">3</button></div>
         <h2>Фон</h2>
         <div class="btnrow">
-          <button class="btn">🌙 Спокойный</button><button class="btn" style="background:var(--acc-soft);border-color:rgba(232,184,96,.3);color:var(--acc)">⚡ Тревожный</button><button class="btn">🔥 Активный</button>
+          <button class="btn"><span class="mi" style="font-size:16px">bedtime</span> Спокойный</button><button class="btn" style="background:var(--acc-soft);border-color:rgba(232,184,96,.3);color:var(--acc)"><span class="mi" style="font-size:16px">bolt</span> Тревожный</button><button class="btn"><span class="mi" style="font-size:16px">local_fire_department</span> Активный</button>
         </div>
         <h2>Итог</h2>
-        <div class="btnrow"><button class="btn ok">✓ Успех</button><button class="btn stop">✕ Не успех</button></div>
-        <div class="btnrow"><button class="btn wide" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'">← К списку сцен</button></div>
+        <div class="btnrow"><button class="btn ok"><span class="mi" style="font-size:16px">check</span> Успех</button><button class="btn stop"><span class="mi" style="font-size:16px">close</span> Не успех</button></div>
+        <div class="btnrow"><button class="btn wide" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'"><span class="mi" style="font-size:16px">arrow_back</span> К списку сцен</button></div>
       </div>
 
       <script>
@@ -279,10 +285,10 @@
 
   <!-- ================= BOTTOM NAV ================= -->
   <nav>
-    <button data-t="info"><span class="i">📖</span>Инфо</button>
-    <button data-t="dash"><span class="i">📊</span>Дашборд</button>
-    <button data-t="prep"><span class="i">✅</span>Готов</button>
-    <button class="on" data-t="quest"><span class="i">🎭</span>Квест</button>
+    <button data-t="info"><span class="mi">menu_book</span>Инфо</button>
+    <button data-t="dash"><span class="mi">dashboard</span>Дашборд</button>
+    <button data-t="prep"><span class="mi">checklist</span>Готов</button>
+    <button class="on" data-t="quest"><span class="mi">theater_comedy</span>Квест</button>
   </nav>
   <div class="home"></div>
 </div>
@@ -298,7 +304,7 @@
   // ---- чеклист подготовки ----
   document.querySelectorAll('.prep-item').forEach(p=>p.addEventListener('click',()=>{
     p.classList.toggle('done');
-    const box=p.querySelector('.box'); box.textContent=p.classList.contains('done')?'✓':'';
+    const box=p.querySelector('.box'); box.innerHTML=p.classList.contains('done')?'<span class="mi" style="font-size:16px">check</span>':'';
     const all=[...document.querySelectorAll('.prep-item')].every(x=>x.classList.contains('done'));
     document.getElementById('ready').classList.toggle('on',all);
     document.getElementById('startBtn').disabled=!all;
