@@ -142,7 +142,17 @@
   .rowbtn.sm{padding:9px 14px}
   .rowbtn.sm .num{font-size:14px;width:16px}
   .rowbtn.sm .lbl{font-size:11px;color:var(--txt2);font-weight:400}
-  .ico{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;padding:12px 0}
+  .ctrl{display:flex;gap:10px;margin-top:12px}
+  .colhead{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;text-align:center}
+  .col{flex:1;display:flex;flex-direction:column;gap:8px}
+  .col .btn,.col .rowbtn{flex:1;width:100%;margin:0}
+  .col .rowbtn{padding:8px 10px}
+  .col .rowbtn .num{font-size:14px;width:16px}
+  .col .rowbtn .lbl{font-size:12px;font-weight:600;color:var(--txt)}
+  .final{display:flex;gap:10px;margin-top:12px}
+  .final .btn{flex:1;flex-direction:row;justify-content:center;gap:6px;padding:10px 0}
+  .final .btn .mi{font-size:16px}
+    .ico{display:flex;flex-direction:row!important;align-items:center;justify-content:center;gap:6px;padding:12px 0}
   .ico .num{font-family:ui-monospace,'SF Mono',monospace;font-size:13px;font-weight:600}
   .ico .mi{font-size:20px}
   .scene{background:var(--card);border-radius:4px;padding:14px;box-shadow:var(--shadow);
@@ -366,24 +376,30 @@
         <div class="card"><p class="tasktext">В библиотеке стоит витраж, разбитый на семь частей.
           Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
         <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
-        <h2>Подсказки</h2>
-        <div class="rows">
-          <button class="rowbtn hint"><span class="num">1</span><span class="lbl">Тишина — прислушайтесь</span></button>
-          <button class="rowbtn hint"><span class="num">2</span><span class="lbl">Отражения</span></button>
-          <button class="rowbtn hint"><span class="num">3</span><span class="lbl">Числа</span></button>
+        <div class="ctrl">
+          <div class="col">
+            <div class="colhead">Остановки</div>
+            <button class="btn stop ico"><span class="num">1</span><span class="mi">front_hand</span></button>
+            <button class="btn stop ico"><span class="num">2</span><span class="mi">front_hand</span></button>
+            <button class="btn stop ico"><span class="num">3</span><span class="mi">front_hand</span></button>
+          </div>
+          <div class="col" style="flex:1.6">
+            <div class="colhead">Подсказки</div>
+            <button class="rowbtn hint"><span class="num">1</span><span class="lbl">Тишина — прислушайтесь</span></button>
+            <button class="rowbtn hint"><span class="num">2</span><span class="lbl">Отражения</span></button>
+            <button class="rowbtn hint"><span class="num">3</span><span class="lbl">Числа</span></button>
+          </div>
+          <div class="col">
+            <div class="colhead">Фон</div>
+            <button class="btn ico"><span class="num">1</span><span class="mi">bedtime</span></button>
+            <button class="btn hint ico"><span class="num">2</span><span class="mi">bolt</span></button>
+            <button class="btn ico"><span class="num">3</span><span class="mi">local_fire_department</span></button>
+          </div>
         </div>
-        <h2>Остановки</h2>
-        <div class="btnrow">
-          <button class="btn stop ico"><span class="num">1</span><span class="mi">front_hand</span></button>
-          <button class="btn stop ico"><span class="num">2</span><span class="mi">front_hand</span></button>
-          <button class="btn stop ico"><span class="num">3</span><span class="mi">front_hand</span></button>
+        <div class="final">
+          <button class="btn ok"><span class="mi">check</span><span>Успех</span></button>
+          <button class="btn stop"><span class="mi">close</span><span>Не успех</span></button>
         </div>
-        <h2>Фон</h2>
-        <div class="btnrow">
-          <button class="btn"><span class="mi">bedtime</span><span>Спокойный</span></button><button class="btn hint" style="width:100%"><span class="mi">bolt</span><span>Тревожный</span></button><button class="btn"><span class="mi">local_fire_department</span><span>Активный</span></button>
-        </div>
-        <h2>Итог</h2>
-        <div class="btnrow"><button class="btn ok"><span class="mi">check</span><span>Успех</span></button><button class="btn stop"><span class="mi">close</span><span>Не успех</span></button></div>
         <div class="btnrow"><button class="btn wide" style="flex-direction:row" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'"><span class="mi">arrow_back</span><span>К списку сцен</span></button></div>
       </div>
 
