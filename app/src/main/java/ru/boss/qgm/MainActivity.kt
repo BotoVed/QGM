@@ -1,18 +1,23 @@
 package ru.boss.qgm
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -43,13 +48,32 @@ class MainActivity : AppCompatActivity() {
     /** Uri активной папки квеста (ключ прогресса). */
     private var activeQuestUri: String? = null
 
+    /** Сессия квеста: таймер + пауза. */
+    private var questStarted = false
+    private var paused = false
+    private var stopped = false
+    private var elapsedBase = 0L
+    private var startAt = 0L
+
+    /** Подпись последнего проигранного звука для дашборда. */
+    private var lastPlayed: String = "—"
+    private var lastIsBg = false
+
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val tickRunnable = object : Runnable {
+        override fun run() {
+            renderTimer()
+            uiHandler.postDelayed(this, 500)
+        }
+    }
+
     private lateinit var screenPicker: View
-    private lateinit var screenMatrix: View
-    private lateinit var screenTask: View
+    private lateinit var screenModal: View
+    private lateinit var screenApp: View
     private lateinit var screenSettings: View
 
-    private lateinit var sectionViews: Map<String, LinearLayout>
-    private lateinit var railButtons: Map<String, Button>
+    private lateinit var tabViews: Map<String, View>
+    private lateinit var navButtons: Map<String, Button>
 
     companion object {
         private const val REQ_FOLDER = 42
@@ -85,39 +109,47 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
         screenPicker = findViewById(R.id.screenPicker)
-        screenMatrix = findViewById(R.id.screenMatrix)
-        screenTask = findViewById(R.id.screenTask)
+        screenModal = findViewById(R.id.screenModal)
+        screenApp = findViewById(R.id.screenApp)
         screenSettings = findViewById(R.id.screenSettings)
 
-        sectionViews = mapOf(
-            "bg" to findViewById(R.id.sectionBg),
-            "hints" to findViewById(R.id.sectionHints),
-            "stops" to findViewById(R.id.sectionStops),
-            "fx" to findViewById(R.id.sectionFx),
-            "verdict" to findViewById(R.id.sectionVerdict),
+        tabViews = mapOf(
+            "info" to findViewById(R.id.tabInfo),
+            "dash" to findViewById(R.id.tabDash),
+            "scenes" to findViewById(R.id.tabScenes),
+            "scene" to findViewById(R.id.tabScene),
         )
-        railButtons = mapOf(
-            "bg" to findViewById(R.id.railBg),
-            "hints" to findViewById(R.id.railHints),
-            "stops" to findViewById(R.id.railStops),
-            "fx" to findViewById(R.id.railFx),
-            "verdict" to findViewById(R.id.railVerdict),
+        navButtons = mapOf(
+            "info" to findViewById(R.id.navInfo),
+            "dash" to findViewById(R.id.navDash),
+            "scenes" to findViewById(R.id.navScenes),
+            "scene" to findViewById(R.id.navScene),
         )
-        railButtons.forEach { (id, btn) -> btn.setOnClickListener { activateSection(id) } }
-        findViewById<Button>(R.id.railMute).setOnClickListener { engine.stopFx() }
 
         findViewById<Button>(R.id.btnPickFolder).setOnClickListener { pickFolder() }
         findViewById<Button>(R.id.btnImportZip).setOnClickListener { pickZip() }
         findViewById<Button>(R.id.btnChangeFolder).setOnClickListener { engine.stopAll(); pickFolder() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showSettings() }
-        findViewById<Button>(R.id.btnSettingsBack).setOnClickListener { showMatrix() }
-        findViewById<Button>(R.id.btnTaskDone).setOnClickListener { onTaskDone() }
-        findViewById<Button>(R.id.btnTaskBack).setOnClickListener { showMatrix() }
-        findViewById<Button>(R.id.btnTestBg).setOnClickListener { testSound(isBg = true) }
-        findViewById<Button>(R.id.btnTestVoice).setOnClickListener { testSound(isBg = false) }
+        findViewById<Button>(R.id.btnSettingsBack).setOnClickListener { showApp() }
+        findViewById<Button>(R.id.btnModalBack).setOnClickListener { hideModal() }
+        findViewById<Button>(R.id.btnStartQuest).setOnClickListener { startQuest() }
 
-        activateSection("bg")
+        findViewById<Button>(R.id.btnPause).setOnClickListener { togglePause() }
+        findViewById<Button>(R.id.btnStop).setOnClickListener { stopQuest() }
+        findViewById<Button>(R.id.btnRestart).setOnClickListener { restartQuest() }
+
+        findViewById<Button>(R.id.btnSceneIntro).setOnClickListener { playIntro() }
+        findViewById<Button>(R.id.btnSceneOk).setOnClickListener { onSceneResult(success = true) }
+        findViewById<Button>(R.id.btnSceneFail).setOnClickListener { onSceneResult(success = false) }
+        findViewById<Button>(R.id.btnSceneBack).setOnClickListener { showTab("scenes") }
+        findViewById<Button>(R.id.btnDashBack).setOnClickListener { showTab("scenes") }
+        findViewById<Button>(R.id.btnDashBgStop).setOnClickListener { engine.stopBg(); renderDash() }
+
+        navButtons.forEach { (id, btn) -> btn.setOnClickListener { showTab(id) } }
+
+        showScreen(screenPicker)
         restoreLastFolder()
+        uiHandler.post(tickRunnable)
     }
 
     // ---------- Пульт (BT-клавиатура) ----------
@@ -137,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         }
         // вне режима захвата: привязанные клавиши управляют сценой
         val mapped = keyMap.actionFor(event.keyCode)
-        if (mapped != null && screenTask.visibility == View.VISIBLE) {
+        if (mapped != null && screenApp.visibility == View.VISIBLE && currentTaskId != null) {
             executeKeyAction(mapped)
             return true
         }
@@ -204,6 +236,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        uiHandler.removeCallbacks(tickRunnable)
         engine.release()
         super.onDestroy()
     }
@@ -211,40 +244,129 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
-            screenSettings.visibility == View.VISIBLE -> showMatrix()
-            screenTask.visibility == View.VISIBLE -> showMatrix()
+            screenSettings.visibility == View.VISIBLE -> showApp()
+            screenModal.visibility == View.VISIBLE -> hideModal()
+            screenApp.visibility == View.VISIBLE -> {} // в квесте назад не выходим
             else -> super.onBackPressed()
         }
     }
 
     // ---------- Экраны ----------
 
-    private fun allScreens() = listOf(screenPicker, screenMatrix, screenTask, screenSettings)
-
     private fun showScreen(v: View) {
-        allScreens().forEach { it.visibility = if (it == v) View.VISIBLE else View.GONE }
+        listOf(screenPicker, screenModal, screenApp, screenSettings).forEach {
+            it.visibility = if (it == v) View.VISIBLE else View.GONE
+        }
     }
 
     private fun showPicker() {
+        engine.stopAll()
+        quest = null
         showScreen(screenPicker)
         if (rootDoc != null) renderPicker()
     }
-    private fun showMatrix() {
-        showScreen(screenMatrix)
-        renderMatrix()
+
+    private fun showApp() {
+        showScreen(screenApp)
+        showTab(currentTaskId?.let { "scene" } ?: "scenes")
     }
+
     private fun showSettings() {
         showScreen(screenSettings)
         renderSettings()
         renderKeys()
     }
 
-    private fun activateSection(id: String) {
-        railButtons.forEach { (rid, btn) ->
-            btn.isSelected = rid == id
-            btn.setTextColor(if (rid == id) Color.parseColor("#E8ECF1") else Color.parseColor("#6E7B88"))
+    private fun showTab(id: String) {
+        tabViews.forEach { (tid, v) -> v.visibility = if (tid == id) View.VISIBLE else View.GONE }
+        navButtons.forEach { (nid, btn) ->
+            btn.setTextColor(Color.parseColor(if (nid == id) "#EED9A8" else "#6E7B88"))
         }
-        sectionViews.forEach { (sid, v) -> v.visibility = if (sid == id) View.VISIBLE else View.GONE }
+        if (id == "dash") renderDash()
+    }
+
+    // ---------- Таймер квеста ----------
+
+    private fun elapsedMs(): Long =
+        if (!questStarted) 0
+        else elapsedBase + (if (paused) 0 else System.currentTimeMillis() - startAt)
+
+    private fun fmt(ms: Long): String {
+        val s = ms / 1000
+        return "%02d:%02d:%02d".format(s / 3600, (s / 60) % 60, s % 60)
+    }
+
+    private fun renderTimer() {
+        val t = fmt(elapsedMs())
+        findViewById<TextView>(R.id.tvTimer).text = t
+        findViewById<TextView>(R.id.tvDashTimer).text = t
+    }
+
+    private fun renderTimerState() {
+        val state = when {
+            !questStarted -> "ГОТОВ"
+            stopped -> "ОСТАНОВЛЕН"
+            paused -> "ПАУЗА"
+            else -> "ИДЁТ"
+        }
+        findViewById<TextView>(R.id.tvTimerState).text = state
+        val btnPause = findViewById<Button>(R.id.btnPause)
+        btnPause.text = if (paused && questStarted && !stopped) "▶  Дальше" else "⏸  Пауза"
+        btnPause.isEnabled = questStarted && !stopped
+        btnPause.alpha = if (questStarted && !stopped) 1f else 0.4f
+    }
+
+    private fun startQuest() {
+        questStarted = true
+        paused = false
+        stopped = false
+        elapsedBase = 0
+        startAt = System.currentTimeMillis()
+        currentTaskId = null
+        renderTimerState()
+        showTab("scenes")
+        Toast.makeText(this, "Квест запущен — время пошло", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun togglePause() {
+        if (!questStarted || stopped) return
+        if (paused) {
+            paused = false
+            startAt = System.currentTimeMillis()
+        } else {
+            paused = true
+            elapsedBase += System.currentTimeMillis() - startAt
+        }
+        renderTimerState()
+    }
+
+    /** Стоп: полностью останавливает квест (время + звук). */
+    private fun stopQuest() {
+        if (!questStarted) return
+        if (!paused) elapsedBase += System.currentTimeMillis() - startAt
+        paused = true
+        stopped = true
+        engine.stopAll()
+        renderTimerState()
+        Toast.makeText(this, "Квест остановлен", Toast.LENGTH_SHORT).show()
+    }
+
+    /** Рестарт: время в ноль, все сцены заново. */
+    private fun restartQuest() {
+        if (!questStarted) return
+        paused = false
+        stopped = false
+        elapsedBase = 0
+        startAt = System.currentTimeMillis()
+        currentTaskId = null
+        done.clear()
+        saveProgress()
+        engine.stopAll()
+        lastPlayed = "—"
+        renderScenes()
+        renderTimerState()
+        showTab("scenes")
+        Toast.makeText(this, "Рестарт: время пошло заново, все сцены открыты", Toast.LENGTH_SHORT).show()
     }
 
     // ---------- Выбор папки / пикер квестов ----------
@@ -252,10 +374,9 @@ class MainActivity : AppCompatActivity() {
     private fun restoreLastFolder() {
         val last = getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, null)
         if (last != null && openRoot(Uri.parse(last))) {
-            // если в корне лежит quest.json напрямую (старое поведение) — сразу открываем
-            if (store.hasQuestJson()) loadQuest() else renderPicker()
+            renderPicker()
         } else {
-            showPicker()
+            showScreen(screenPicker)
         }
     }
 
@@ -286,9 +407,10 @@ class MainActivity : AppCompatActivity() {
                 getSharedPreferences("prefs", MODE_PRIVATE).edit()
                     .putString(PREF_LAST_FOLDER, uri.toString()).apply()
                 if (openRoot(uri)) {
-                    if (store.hasQuestJson()) loadQuest() else renderPicker()
+                    showScreen(screenPicker)
+                    renderPicker()
                 } else {
-                    showPicker()
+                    showScreen(screenPicker)
                 }
             }
             REQ_ZIP -> {
@@ -307,60 +429,168 @@ class MainActivity : AppCompatActivity() {
         false
     }
 
-    private fun loadQuest() {
-        engine.stopAll()
-        quest = store.loadQuest()
-        if (quest == null || quest!!.tasks.isEmpty()) {
-            showPicker()
-            findViewById<TextView>(R.id.tvPickerHint).text =
-                "quest.json не читается или не содержит заданий.\nПроверьте формат (см. README)."
-            return
-        }
-        val folder = activeQuestUri
-            ?: getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, "")!!
-        done = progress.loadDone(folder)
-        showMatrix()
-    }
-
-    // ---------- Пикер: список квестов + импорт ZIP ----------
-
-    private fun renderPicker() {
-        val root = rootDoc ?: return
-        val list = findViewById<LinearLayout>(R.id.listQuests)
-        list.removeAllViews()
-        val hint = findViewById<TextView>(R.id.tvPickerHint)
-        hint.text = "Квесты в выбранной папке:"
-
-        val quests = QuestStore.questFoldersIn(root)
-        if (quests.isEmpty()) {
-            val tv = TextView(this)
-            tv.text = "Пока пусто. Импортируйте zip с квестом (quest.json + аудио)\nили скопируйте папку квеста сюда."
-            tv.setTextColor(Color.parseColor("#5E6B78"))
-            tv.setPadding(0, 24, 0, 24)
-            list.addView(tv)
-        }
-        for (qf in quests) {
-            val b = MaterialButton(this)
-            b.text = "▶  " + (qf.name ?: "квест")
-            b.isAllCaps = false
-            b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
-            b.setTextColor(Color.parseColor("#D7DEE5"))
-            val dp = resources.displayMetrics.density
-            b.setPadding((14 * dp).toInt(), (14 * dp).toInt(), (14 * dp).toInt(), (14 * dp).toInt())
-            b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = (6 * dp).toInt()
-            }
-            b.setOnClickListener { openQuestFolder(qf) }
-            list.addView(b)
-        }
-    }
-
-    private fun openQuestFolder(dir: DocumentFile) {
+    private fun loadQuest(dir: DocumentFile) {
         engine.stopAll()
         store.openDoc(dir)
         activeQuestUri = dir.uri.toString()
-        loadQuest()
+        quest = store.loadQuest()
+        val q = quest
+        if (q == null || q.tasks.isEmpty()) {
+            showScreen(screenPicker)
+            findViewById<TextView>(R.id.tvPickerEmpty).visibility = View.VISIBLE
+            findViewById<TextView>(R.id.tvPickerEmpty).text =
+                "quest.json не читается или не содержит заданий.\nПроверьте формат (см. README)."
+            return
+        }
+        done = progress.loadDone(activeQuestUri ?: "")
+        currentTaskId = null
+        questStarted = false
+        paused = false
+        stopped = false
+        elapsedBase = 0
+        lastPlayed = "—"
+        showScreen(screenApp)
+        findViewById<TextView>(R.id.tvHeaderTitle).text = q.title
+        findViewById<TextView>(R.id.tvHeaderSub).text = "${q.tasks.size} заданий"
+        renderTimer()
+        renderTimerState()
+        renderInfo()
+        renderScenes()
+        renderScene(null)
+        showTab("info")
+    }
+
+    // ---------- Пикер: плитки квестов + модалка ----------
+
+    private fun renderPicker() {
+        val root = rootDoc ?: return
+        val grid = findViewById<GridLayout>(R.id.gridQuests)
+        grid.removeAllViews()
+        val empty = findViewById<TextView>(R.id.tvPickerEmpty)
+        val quests = QuestStore.questFoldersIn(root)
+        empty.visibility = if (quests.isEmpty()) View.VISIBLE else View.GONE
+        val gap = (resources.displayMetrics.density * 8).toInt()
+
+        for (qf in quests) {
+            val meta = store.peekMetaFor(qf) ?: Triple((qf.name ?: "квест"), null, null)
+            val tile = makeTile(meta.first, store.resolveForDoc(qf, meta.second))
+            tile.setOnClickListener { showModal(qf, meta.first, meta.second, meta.third) }
+            val lp = GridLayout.LayoutParams().apply {
+                width = 0
+                height = GridLayout.LayoutParams.WRAP_CONTENT
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(gap / 2, gap / 2, gap / 2, gap / 2)
+            }
+            grid.addView(tile, lp)
+        }
+    }
+
+    /** Плитка-постер: картинка-обложка илиfallback-заглушка. */
+    private fun makeTile(title: String, coverUri: Uri?): View {
+        val dp = resources.displayMetrics.density
+        val frame = FrameLayout(this)
+        val img = ImageView(this)
+        img.scaleType = ImageView.ScaleType.CENTER_CROP
+        val fallback = TextView(this)
+        fallback.background = this.getDrawable(R.drawable.rail_btn)
+        fallback.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+        fallback.gravity = Gravity.CENTER
+        fallback.text = "◆"
+        fallback.textSize = 30f
+        fallback.setTextColor(Color.parseColor("#C9A96A"))
+
+        var loaded = false
+        if (coverUri != null) {
+            val uri = coverUri
+            if (uri != null) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { ins ->
+                        val bmp = BitmapFactory.decodeStream(ins)
+                        if (bmp != null) {
+                            img.setImageBitmap(bmp)
+                            loaded = true
+                        }
+                    }
+                } catch (e: Exception) { }
+            }
+        }
+        frame.addView(fallback)
+        if (loaded) frame.addView(img)
+
+        val lbl = TextView(this)
+        lbl.text = title
+        lbl.setTextColor(Color.parseColor("#D7DEE5"))
+        lbl.textSize = 13f
+        lbl.gravity = Gravity.START
+        lbl.background = this.getDrawable(R.drawable.rail_btn)
+        lbl.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#CC15191E"))
+        lbl.setPadding((10 * dp).toInt(), (6 * dp).toInt(), (10 * dp).toInt(), (6 * dp).toInt())
+        val flp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
+        frame.addView(lbl, flp)
+        frame.minimumHeight = (150 * dp).toInt()
+        return frame
+    }
+
+    private fun showModal(dir: DocumentFile, title: String, cover: String?, desc: String?) {
+        pendingModalDir = dir
+        findViewById<TextView>(R.id.tvModalTitle).text = title
+        findViewById<TextView>(R.id.tvModalDesc).text = desc ?: "Описание не задано."
+
+        val img = findViewById<ImageView>(R.id.ivModalPoster)
+        val fb = findViewById<TextView>(R.id.tvModalPosterFallback)
+        var loaded = false
+        if (cover != null) {
+            val uri = store.resolveForDoc(dir, cover)
+            if (uri != null) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { ins ->
+                        val bmp = BitmapFactory.decodeStream(ins)
+                        if (bmp != null) {
+                            img.setImageBitmap(bmp)
+                            loaded = true
+                        }
+                    }
+                } catch (e: Exception) { }
+            }
+        }
+        img.visibility = if (loaded) View.VISIBLE else View.GONE
+        fb.visibility = if (loaded) View.GONE else View.VISIBLE
+
+        val metaRow = findViewById<LinearLayout>(R.id.rowModalMeta)
+        metaRow.removeAllViews()
+        metaRow.addView(chip("квест"))
+        findViewById<Button>(R.id.btnModalOpen).setOnClickListener {
+            hideModal()
+            loadQuest(dir)
+        }
+        val modal = screenModal
+        modal.alpha = 0f
+        modal.visibility = View.VISIBLE
+        modal.animate().alpha(1f).setDuration(160).start()
+    }
+
+    private fun hideModal() {
+        val modal = screenModal
+        modal.animate().alpha(0f).setDuration(140).withEndAction {
+            modal.visibility = View.GONE
+        }.start()
+    }
+
+    private var pendingModalDir: DocumentFile? = null
+
+    private fun chip(text: String): TextView {
+        val dp = resources.displayMetrics.density
+        val c = TextView(this)
+        c.text = text
+        c.textSize = 11f
+        c.setTextColor(Color.parseColor("#8D99A6"))
+        c.background = this.getDrawable(R.drawable.rail_btn)
+        c.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+        c.setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.marginEnd = (6 * dp).toInt()
+        c.layoutParams = lp
+        return c
     }
 
     /** Распаковать zip в новую подпапку корня; подпапка = имя zip. */
@@ -408,9 +638,7 @@ class MainActivity : AppCompatActivity() {
             }
             Toast.makeText(this, "Импортировано файлов: $count", Toast.LENGTH_SHORT).show()
             renderPicker()
-            // сразу открываем импортированный квест, если в нём есть quest.json
-            if (target.findFile("quest.json") != null) openQuestFolder(target)
-            else renderPicker()
+            if (target.findFile("quest.json") != null) loadQuest(target)
         } catch (e: Exception) {
             Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -445,151 +673,445 @@ class MainActivity : AppCompatActivity() {
         return listFiles().firstOrNull { it.isDirectory && it.name?.lowercase() == needle }
     }
 
-    // ---------- Матрица заданий ----------
+    // ---------- ВКЛАДКА ИНФО ----------
 
-    private fun renderMatrix() {
+    private fun renderInfo() {
         val q = quest ?: return
-        val grid = findViewById<GridLayout>(R.id.gridTasks)
-        grid.removeAllViews()
-        val gap = (resources.displayMetrics.density * 6).toInt()
+        val img = findViewById<ImageView>(R.id.ivInfoPoster)
+        val fb = findViewById<TextView>(R.id.tvInfoPosterFallback)
+        var loaded = false
+        val cover = q.cover
+        if (cover != null) {
+            val uri = store.resolve(cover)
+            if (uri != null) {
+                try {
+                    contentResolver.openInputStream(uri)?.use { ins ->
+                        val bmp = BitmapFactory.decodeStream(ins)
+                        if (bmp != null) {
+                            img.setImageBitmap(bmp)
+                            loaded = true
+                        }
+                    }
+                } catch (e: Exception) { }
+            }
+        }
+        img.visibility = if (loaded) View.VISIBLE else View.GONE
+        fb.visibility = if (loaded) View.GONE else View.VISIBLE
 
-        // Порядок фиксированный, как в квесте; выполненные помечаются ✔ на месте.
+        findViewById<TextView>(R.id.tvInfoTitle).text = q.title
+        findViewById<TextView>(R.id.tvInfoDesc).text = q.description ?: "Описание не задано."
+        findViewById<TextView>(R.id.tvInfoDesc).visibility =
+            if (q.description != null) View.VISIBLE else View.GONE
+
+        val metaRow = findViewById<LinearLayout>(R.id.rowInfoMeta)
+        metaRow.removeAllViews()
+        q.durationMin?.let { metaRow.addView(chip("⏱ ${it} мин")) }
+        q.players?.let { metaRow.addView(chip("👥 $it")) }
+        metaRow.addView(chip("${q.tasks.size} сцен"))
+
+        // чеклист подготовки
+        val prepList = findViewById<LinearLayout>(R.id.prepList)
+        prepList.removeAllViews()
+        findViewById<TextView>(R.id.tvPrepHeader).visibility =
+            if (q.prep.isEmpty()) View.GONE else View.VISIBLE
+        val checks = ArrayList<CheckBox>()
+        for (item in q.prep) {
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.background = this.getDrawable(R.drawable.rail_btn)
+            row.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A2025"))
+            val dp = resources.displayMetrics.density
+            row.setPadding((12 * dp).toInt(), (10 * dp).toInt(), (12 * dp).toInt(), (10 * dp).toInt())
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.bottomMargin = (6 * dp).toInt()
+            row.layoutParams = lp
+
+            val cb = CheckBox(this)
+            cb.buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#C9A96A"))
+            val cbLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            cbLp.marginEnd = (10 * dp).toInt()
+            cb.layoutParams = cbLp
+            row.addView(cb)
+
+            val tv = TextView(this)
+            tv.text = item.text + (item.hint?.let { "  ·  $it" } ?: "")
+            tv.textSize = 13.5f
+            tv.setTextColor(Color.parseColor("#C4CDD6"))
+            tv.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            row.addView(tv)
+
+            cb.setOnCheckedChangeListener { _, _ -> updateStartEnabled(checks) }
+            checks.add(cb)
+            prepList.addView(row)
+        }
+        updateStartEnabled(checks)
+    }
+
+    private fun updateStartEnabled(checks: List<CheckBox>) {
+        val allChecked = checks.all { it.isChecked }
+        findViewById<Button>(R.id.btnStartQuest).isEnabled = allChecked
+        findViewById<Button>(R.id.btnStartQuest).alpha = if (allChecked) 1f else 0.4f
+    }
+
+    // ---------- ВКЛАДКА СЦЕНЫ (список) ----------
+
+    private fun renderScenes() {
+        val q = quest ?: return
+        val container = findViewById<LinearLayout>(R.id.scenesContainer)
+        container.removeAllViews()
+        val dp = resources.displayMetrics.density
+
         val ordered = q.tasks.sortedBy { it.num }
-        ordered.forEach { task ->
-            val b = MaterialButton(this)
-            b.text = if (task.id in done) "✔ ${task.num}. ${task.name}" else "${task.num}. ${task.name}"
-            b.isAllCaps = false
-            b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            b.setTextColor(Color.parseColor(if (task.id in done) "#5E6B78" else "#D7DEE5"))
-            b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
-            b.layoutParams = GridLayout.LayoutParams().apply {
-                width = 0
-                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                setMargins(gap, gap, gap, gap)
+        for (task in ordered) {
+            val isDone = task.id in done
+            val isCur = task.id == currentTaskId
+
+            // строка сцены
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.layoutParams = linearParams()
+
+            val main = Button(this)
+            main.isAllCaps = false
+            main.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            main.background = this.getDrawable(R.drawable.rail_btn)
+            val tint = when {
+                isCur -> "#3A3320"
+                isDone -> "#181D22"
+                else -> "#1B2127"
             }
-            b.setOnClickListener { showTask(task) }
-            grid.addView(b)
+            main.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(tint))
+            val txt = (if (task.num in 1..9) "0" else "") + "${task.num}   " + task.name + if (isDone) "   ✔" else ""
+            main.text = txt
+            main.setTextColor(Color.parseColor(if (isDone) "#5E6B78" else "#D7DEE5"))
+            main.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+            main.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            row.addView(main)
+
+            val info = MaterialButton(this)
+            info.text = "ℹ"
+            info.isAllCaps = false
+            info.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+            info.setTextColor(Color.parseColor("#8D99A6"))
+            info.layoutParams = LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()).apply {
+                marginStart = (8 * dp).toInt()
+            }
+            row.addView(info)
+
+            val play = MaterialButton(this)
+            play.text = "▶"
+            play.isAllCaps = false
+            play.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22262C"))
+            play.setTextColor(Color.parseColor("#C9A96A"))
+            play.layoutParams = LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt()).apply {
+                marginStart = (6 * dp).toInt()
+            }
+            row.addView(play)
+
+            // раскрывающиеся подробности (аккордеон)
+            val details = LinearLayout(this)
+            details.orientation = LinearLayout.VERTICAL
+            details.background = this.getDrawable(R.drawable.rail_btn)
+            details.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1A2025"))
+            details.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+            details.visibility = View.GONE
+            val dlp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            dlp.bottomMargin = (8 * dp).toInt()
+            details.layoutParams = dlp
+
+            val txtTv = TextView(this)
+            txtTv.text = task.text
+            txtTv.textSize = 14f
+            txtTv.setTextColor(Color.parseColor("#B9C3CD"))
+            txtTv.setLineSpacing(4f, 1f)
+            details.addView(txtTv)
+
+            task.solution?.let { sol ->
+                val solTv = TextView(this)
+                solTv.text = "🔑 $sol"
+                solTv.textSize = 13f
+                solTv.setTextColor(Color.parseColor("#D8B781"))
+                solTv.setLineSpacing(3f, 1f)
+                val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                slp.topMargin = (8 * dp).toInt()
+                solTv.layoutParams = slp
+                details.addView(solTv)
+            }
+
+            // аккордеон: открытие закрывает чужие
+            info.setOnClickListener {
+                val opening = details.visibility != View.VISIBLE
+                closeAllDetails()
+                if (opening) details.visibility = View.VISIBLE
+            }
+            play.setOnClickListener { startScene(task) }
+            // тап по строке — тоже подробности
+            main.setOnClickListener {
+                val opening = details.visibility != View.VISIBLE
+                closeAllDetails()
+                if (opening) details.visibility = View.VISIBLE
+            }
+
+            container.addView(row)
+            container.addView(details)
         }
-        val left = q.tasks.count { it.id !in done }
-        findViewById<TextView>(R.id.tvMatrixSub).text =
-            "${q.tasks.size} заданий · ${done.size} выполнено"
+        renderQuickReplies(findViewById(R.id.scenesReplies))
     }
 
-    // ---------- Экран задания ----------
-
-    private fun showTask(task: Task) {
-        currentTaskId = task.id
-        showScreen(screenTask)
-        findViewById<TextView>(R.id.tvTaskName).text = "${task.num}. ${task.name}"
-        findViewById<TextView>(R.id.tvTaskText).text = task.text
-        val sol = findViewById<TextView>(R.id.tvTaskSolution)
-        sol.text = task.solution ?: ""
-        sol.visibility = if (task.solution != null) View.VISIBLE else View.GONE
-        renderAudioButtons(task.audio)
-        activateSection("bg")
+    private fun closeAllDetails() {
+        val container = findViewById<LinearLayout>(R.id.scenesContainer)
+        for (i in 1 until container.childCount) {
+            val v = container.getChildAt(i)
+            if (v is LinearLayout) v.visibility = View.GONE
+        }
     }
 
-    private fun renderAudioButtons(audio: AudioSet) {
-        fun fill(container: LinearLayout, items: List<Pair<String, AudioRef>>, play: (AudioRef) -> Boolean) {
-            container.removeAllViews()
-            items.forEach { (label, ref) ->
-                val b = Button(this)
-                b.text = label
-                styleAudioButton(b)
-                b.setOnClickListener { play(ref) }
-                container.addView(b, linearParams())
-            }
-        }
-
-        val bgBtns = listOfNotNull(
-            audio.bg.calm?.let { "🌙  ${it.label}" to it },
-            audio.bg.tense?.let { "⚡  ${it.label}" to it },
-            audio.bg.active?.let { "🔥  ${it.label}" to it },
-        )
-        val bgContainer = sectionViews["bg"]!!
-        bgContainer.removeAllViews()
-
-        // громкость фона — первая строка секции
-        val volRow = LinearLayout(this)
-        volRow.orientation = LinearLayout.HORIZONTAL
-        volRow.gravity = Gravity.CENTER_VERTICAL
-        volRow.setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, (10 * resources.displayMetrics.density).toInt())
-        val tv = TextView(this)
-        tv.text = "Громкость фона"
-        tv.setTextColor(Color.parseColor("#6E7B88"))
-        tv.textSize = 12f
-        val seek = SeekBar(this)
-        seek.max = 100
-        seek.progress = 80
-        seek.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = (10 * resources.displayMetrics.density).toInt()
-        }
-        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, v: Int, fromUser: Boolean) { engine.setBgVolume(v / 100f) }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
-        })
-        volRow.addView(tv)
-        volRow.addView(seek)
-        bgContainer.addView(volRow)
-
-        val offBtn = Button(this)
-        offBtn.text = "⏹  Фон — выкл"
-        styleAudioButton(offBtn)
-        offBtn.setOnClickListener { engine.stopBg() }
-        bgContainer.addView(offBtn, linearParams())
-        bgBtns.forEach { (label, ref) ->
-            val b = Button(this)
-            b.text = label
-            styleAudioButton(b)
-            b.setOnClickListener {
-                val uri = store.resolve(ref.file) ?: return@setOnClickListener
-                engine.playBg(ref.file, uri)
-            }
-            bgContainer.addView(b, linearParams())
-        }
-
-        fill(sectionViews["hints"]!!, audio.hints.map { "💡  ${it.label}" to it }) { playFx(it) }
-        fill(sectionViews["stops"]!!, audio.stop.map { "✋  ${it.label}" to it }) { playFx(it) }
-        fill(sectionViews["fx"]!!, audio.misc.map { "▶  ${it.label}" to it }) { playFx(it) }
-
-        val verdict = sectionViews["verdict"]!!
-        verdict.removeAllViews()
-        audio.success?.let { ref ->
-            val b = Button(this)
-            b.text = "🎉  ${ref.label}"
-            styleAudioButton(b)
-            b.setTextColor(Color.parseColor("#9DC9A8"))
+    private fun renderQuickReplies(container: LinearLayout) {
+        container.removeAllViews()
+        val q = quest ?: return
+        for ((i, ref) in q.audio.misc.withIndex()) {
+            val b = quickReplyButton("${i + 1}", ref.label)
             b.setOnClickListener { playFx(ref) }
-            verdict.addView(b, linearParams())
-        }
-        audio.fail?.let { ref ->
-            val b = Button(this)
-            b.text = "✕  ${ref.label}"
-            styleAudioButton(b)
-            b.setTextColor(Color.parseColor("#D69E9E"))
-            b.setOnClickListener { playFx(ref) }
-            verdict.addView(b, linearParams())
+            container.addView(b, linearParams())
         }
     }
 
-    private fun styleAudioButton(b: Button) {
+    private fun quickReplyButton(num: String, label: String): Button {
+        val b = Button(this)
         b.isAllCaps = false
         b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
         b.background = this.getDrawable(R.drawable.rail_btn)
         b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+        b.text = "$num   $label"
         b.setTextColor(Color.parseColor("#C4CDD6"))
         val dp = resources.displayMetrics.density
-        b.setPadding((14 * dp).toInt(), (11 * dp).toInt(), (14 * dp).toInt(), (11 * dp).toInt())
+        b.setPadding((14 * dp).toInt(), (9 * dp).toInt(), (14 * dp).toInt(), (9 * dp).toInt())
+        return b
     }
 
-    private fun linearParams(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = (8 * resources.displayMetrics.density).toInt() }
+    // ---------- ВКЛАДКА СЦЕНА (управление) ----------
+
+    private fun startScene(task: Task) {
+        currentTaskId = task.id
+        renderScene(task)
+        renderScenes()
+        showTab("scene")
+        // старт сцены: вступление + фон по умолчанию
+        playIntro()
+        val bgKey = task.audio.defaultBg
+        if (bgKey != null) {
+            val ref = when (bgKey) {
+                "calm" -> task.audio.bg.calm
+                "tense" -> task.audio.bg.tense
+                "active" -> task.audio.bg.active
+                else -> null
+            }
+            if (ref != null) playBg(ref)
+        }
+    }
+
+    private fun renderScene(task: Task?) {
+        val q = quest
+        if (task == null || q == null) {
+            findViewById<TextView>(R.id.tvSceneTitle).text = "Сцена"
+            findViewById<TextView>(R.id.tvSceneText).text =
+                if (q == null) "" else "Выберите сцену на вкладке «Сцены» и нажмите ▶"
+            findViewById<TextView>(R.id.tvSceneSolution).visibility = View.GONE
+            findViewById<Button>(R.id.btnSceneIntro).visibility = View.GONE
+            findViewById<TextView>(R.id.tvFreeHeader).visibility = View.GONE
+            findViewById<LinearLayout>(R.id.freeContainer).visibility = View.GONE
+            findViewById<LinearLayout>(R.id.stopsCol).visibility = View.GONE
+            findViewById<LinearLayout>(R.id.hintsCol).visibility = View.GONE
+            findViewById<LinearLayout>(R.id.bgCol).visibility = View.GONE
+            findViewById<Button>(R.id.btnSceneOk).visibility = View.GONE
+            findViewById<Button>(R.id.btnSceneFail).visibility = View.GONE
+            return
+        }
+        findViewById<Button>(R.id.btnSceneIntro).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.tvFreeHeader).visibility = View.VISIBLE
+        findViewById<LinearLayout>(R.id.freeContainer).visibility = View.VISIBLE
+        findViewById<LinearLayout>(R.id.stopsCol).visibility = View.VISIBLE
+        findViewById<LinearLayout>(R.id.hintsCol).visibility = View.VISIBLE
+        findViewById<LinearLayout>(R.id.bgCol).visibility = View.VISIBLE
+        findViewById<Button>(R.id.btnSceneOk).visibility = View.VISIBLE
+        findViewById<Button>(R.id.btnSceneFail).visibility = View.VISIBLE
+
+        val numStr = (if (task.num in 1..9) "0" else "") + task.num
+        findViewById<TextView>(R.id.tvSceneTitle).text =
+            "СЦЕНА $numStr · ${task.name.uppercase()}"
+        findViewById<TextView>(R.id.tvSceneText).text = task.text
+        val sol = findViewById<TextView>(R.id.tvSceneSolution)
+        sol.text = "🔑  ${task.solution ?: ""}"
+        sol.visibility = if (task.solution != null) View.VISIBLE else View.GONE
+
+        val intro = task.audio.intro
+        findViewById<Button>(R.id.btnSceneIntro).visibility =
+            if (intro != null) View.VISIBLE else View.GONE
+
+        // свободные реплики
+        val freeContainer = findViewById<LinearLayout>(R.id.freeContainer)
+        freeContainer.removeAllViews()
+        for ((i, ref) in task.audio.free.withIndex()) {
+            val b = quickReplyButton("${i + 1}", ref.label)
+            b.setOnClickListener { playFx(ref) }
+            freeContainer.addView(b, linearParams())
+        }
+
+        // три колонки: остановки | подсказки | фон
+        val stopsCol = findViewById<LinearLayout>(R.id.stopsCol)
+        val hintsCol = findViewById<LinearLayout>(R.id.hintsCol)
+        val bgCol = findViewById<LinearLayout>(R.id.bgCol)
+        stopsCol.removeAllViews(); hintsCol.removeAllViews(); bgCol.removeAllViews()
+
+        stopsCol.addView(colHeader("Остановки"))
+        task.audio.stop.forEachIndexed { i, ref ->
+            val b = pictButton("${i + 1}", "✋")
+            b.setOnClickListener { playFx(ref) }
+            stopsCol.addView(b, pictParams())
+        }
+
+        hintsCol.addView(colHeader("Подсказки"))
+        task.audio.hints.forEachIndexed { i, ref ->
+            val b = Button(this)
+            b.isAllCaps = false
+            b.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            b.background = this.getDrawable(R.drawable.rail_btn)
+            b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#242A31"))
+            b.text = "${i + 1}   ${ref.label}"
+            b.setTextColor(Color.parseColor("#D7DEE5"))
+            val dp = resources.displayMetrics.density
+            b.setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
+            b.setOnClickListener { playFx(ref) }
+            b.layoutParams = linearParams()
+            hintsCol.addView(b)
+        }
+
+        bgCol.addView(colHeader("Фон"))
+        val bgRefs = listOf(
+            "🌙" to task.audio.bg.calm,
+            "⚡" to task.audio.bg.tense,
+            "🔥" to task.audio.bg.active,
+        )
+        for ((icon, ref) in bgRefs) {
+            val b = pictButton("", icon)
+            if (ref != null) b.setOnClickListener { playBg(ref) }
+            else b.alpha = 0.35f
+            bgCol.addView(b, pictParams())
+        }
+        val stopBg = Button(this)
+        stopBg.isAllCaps = false
+        stopBg.text = "⏹"
+        stopBg.textSize = 16f
+        stopBg.background = this.getDrawable(R.drawable.rail_btn)
+        stopBg.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+        stopBg.setTextColor(Color.parseColor("#D69E9E"))
+        stopBg.setOnClickListener { engine.stopBg(); renderDash() }
+        stopBg.layoutParams = pictParams()
+        bgCol.addView(stopBg)
+    }
+
+    private fun playIntro() {
+        val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: return
+        val ref = audio.intro ?: return
+        playFx(ref)
+    }
+
+    private fun colHeader(text: String): TextView {
+        val dp = resources.displayMetrics.density
+        val tv = TextView(this)
+        tv.text = text.uppercase()
+        tv.textSize = 10.5f
+        tv.setTextColor(Color.parseColor("#5E6B78"))
+        tv.letterSpacing = 0.1f
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = (6 * dp).toInt()
+        tv.layoutParams = lp
+        return tv
+    }
+
+    private fun pictButton(num: String, icon: String): Button {
+        val b = Button(this)
+        b.isAllCaps = false
+        b.text = if (num.isEmpty()) icon else "$num $icon"
+        b.textSize = 15f
+        b.background = this.getDrawable(R.drawable.rail_btn)
+        b.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#1B2127"))
+        b.setTextColor(Color.parseColor("#C9A96A"))
+        return b
+    }
+
+    private fun pictParams(): LinearLayout.LayoutParams {
+        val dp = resources.displayMetrics.density
+        return LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (44 * dp).toInt()).apply {
+            bottomMargin = (6 * dp).toInt()
+        }
+    }
+
+    private fun onSceneResult(success: Boolean) {
+        val q = quest ?: return
+        val task = q.tasks.firstOrNull { it.id == currentTaskId } ?: return
+        val ref = if (success) task.audio.success else task.audio.fail
+        if (ref != null) playFx(ref)
+        if (success) {
+            done.add(task.id)
+            saveProgress()
+        }
+        currentTaskId = null
+        renderScenes()
+        showTab("scenes")
+    }
+
+    private fun saveProgress() {
+        val folder = activeQuestUri ?: return
+        progress.save(folder, done)
+    }
+
+    // ---------- Дашборд ----------
+
+    private fun renderDash() {
+        val q = quest ?: return
+        findViewById<TextView>(R.id.tvDashDone).text =
+            "${done.size}/${q.tasks.size} заданий"
+        val bgLabel = when (engine.currentBgFile) {
+            null -> "—"
+            else -> bgLabelFor(engine.currentBgFile!!)
+        }
+        findViewById<TextView>(R.id.tvDashBg).text = bgLabel
+        findViewById<TextView>(R.id.tvDashLast).text = lastPlayed
+        val replies = findViewById<LinearLayout>(R.id.dashReplies)
+        renderQuickReplies(replies)
+        findViewById<TextView>(R.id.tvDashRepliesHeader).visibility =
+            if (q.audio.misc.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun bgLabelFor(file: String): String {
+        val audio = quest?.audio ?: return file
+        return when (file) {
+            audio.bg.calm?.file -> "🌙 ${audio.bg.calm?.label}"
+            audio.bg.tense?.file -> "⚡ ${audio.bg.tense?.label}"
+            audio.bg.active?.file -> "🔥 ${audio.bg.active?.label}"
+            else -> file
+        }
+    }
+
+    // ---------- Звук ----------
 
     private fun playFx(ref: AudioRef): Boolean {
         val uri = store.resolve(ref.file) ?: return false
+        lastPlayed = ref.label
+        lastIsBg = false
+        renderDash()
         return engine.playFx(uri)
+    }
+
+    private fun playBg(ref: AudioRef) {
+        val uri = store.resolve(ref.file) ?: return
+        lastPlayed = ref.label
+        lastIsBg = true
+        engine.playBg(ref.file, uri)
+        renderDash()
     }
 
     // ---------- Настройки звука ----------
@@ -624,35 +1146,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun testSound(isBg: Boolean) {
-        val q = quest
-        if (isBg) {
-            val ref = q?.tasks?.firstOrNull { it.audio.bg.calm != null }?.audio?.bg?.calm
-                ?: AudioRef("тест фона", "bg_calm.mp3")
-            val uri = store.resolve(ref.file)
-            if (uri != null) engine.playBg(ref.file, uri)
-            else Toast.makeText(this, "Нет файла фона в папке квеста", Toast.LENGTH_SHORT).show()
-        } else {
-            val ref = q?.tasks?.firstOrNull { it.audio.hints.isNotEmpty() }?.audio?.hints?.first()
-                ?: q?.tasks?.firstOrNull { it.audio.misc.isNotEmpty() }?.audio?.misc?.first()
-            if (ref != null) {
-                val uri = store.resolve(ref.file)
-                if (uri != null) engine.playFx(uri)
-                else Toast.makeText(this, "Файл не найден в папке квеста", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, "В квесте нет реплик для проверки", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    // ---------- Завершение задания ----------
-
-    private fun onTaskDone() {
-        val id = currentTaskId ?: return
-        done.add(id)
-        val folder = getSharedPreferences("prefs", MODE_PRIVATE).getString(PREF_LAST_FOLDER, "")!!
-        progress.save(folder, done)
-        engine.stopAll()
-        showMatrix()
-    }
+    private fun linearParams(): LinearLayout.LayoutParams = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = (8 * resources.displayMetrics.density).toInt() }
 }

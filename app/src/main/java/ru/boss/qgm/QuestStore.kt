@@ -68,6 +68,38 @@ class QuestStore(private val context: Context) {
 
     fun hasQuestJson(): Boolean = fileIndex.containsKey("quest.json")
 
+    /** Метаданные квеста из произвольной папки (для плиток пикера). */
+    fun peekMetaFor(dir: DocumentFile): Triple<String, String?, String?>? {
+        val f = dir.findFile("quest.json") ?: return null
+        val text = try {
+            context.contentResolver.openInputStream(f.uri)?.bufferedReader()?.use { it.readText() }
+        } catch (e: Exception) { return null } ?: return null
+        return try {
+            val o = org.json.JSONObject(text)
+            Triple(
+                o.optString("title", "").ifBlank { dir.name ?: "квест" },
+                o.optString("cover", "").takeIf { it.isNotEmpty() },
+                o.optString("description", "").takeIf { it.isNotEmpty() },
+            )
+        } catch (e: Exception) { null }
+    }
+
+    /** Разрешить файл внутри произвольной папки квеста (для постеров в модалке). */
+    fun resolveForDoc(dir: DocumentFile, fileName: String?): Uri? {
+        if (fileName.isNullOrEmpty()) return null
+        val needle = fileName.substringAfterLast('/').lowercase()
+        return findFileDeep(dir, needle)?.uri
+    }
+
+    private fun findFileDeep(dir: DocumentFile, needle: String): DocumentFile? {
+        for (f in dir.listFiles()) {
+            if (f.isDirectory) {
+                findFileDeep(f, needle)?.let { return it }
+            } else if (f.name?.lowercase() == needle) return f
+        }
+        return null
+    }
+
     companion object {
         /** Папки-квесты внутри корня: сам корень (если quest.json в нём) + подпапки, где есть quest.json. */
         fun questFoldersIn(root: DocumentFile): List<DocumentFile> {
