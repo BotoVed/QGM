@@ -19,7 +19,7 @@
     --txt:#E9EDF2;         /* 30% */
     --txt2:#9AA6B2;        /* 60-70% opacity hierarchy */
     --txt3:#5F6B78;
-    --acc:#E8B860;         /* 10% accent — тёплый янтарь, «шёпот/свеча» */
+    --acc:#D9B572;         /* 10% accent — тёплый янтарь, «шёпот/свеча» */
     --acc-soft:rgba(232,184,96,.08);
     --ok:#5FD08A;
     --bad:#E06B6B;
@@ -67,7 +67,7 @@
   /* ============ TAB: INFO ============ */
   .cover{
     height:200px;border-radius:20px;position:relative;overflow:hidden;
-    background:linear-gradient(rgba(6,9,13,.15),rgba(6,9,13,.75)),url('posters/whisper.jpg') center/cover;
+    background:linear-gradient(rgba(6,9,13,.15),rgba(6,9,13,.75)),url('posters/main.jpg') center/cover;
     display:flex;align-items:flex-end;box-shadow:var(--shadow);border-radius:5px;
   }
   .cover .whisper{position:absolute;top:22px;right:20px;font-size:56px;opacity:.9;color:var(--acc);filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
@@ -109,16 +109,18 @@
     background:rgba(95,208,138,.08);border:1px solid rgba(95,208,138,.25);color:var(--ok);font-size:13px;font-weight:600}
   .ready.on{display:block;animation:fade .25s ease}
   .cta{width:100%;margin-top:14px;padding:16px;border:none;border-radius:var(--r);
-    background:linear-gradient(180deg,#F0C573,#E8B860);color:#231a08;font-size:15px;font-weight:600;
-    box-shadow:0 8px 20px rgba(232,184,96,.25), inset 0 1px 0 rgba(255,255,255,.4);cursor:pointer}
+    background:#E5C889;color:#2A2414;font-size:15px;font-weight:600;
+    box-shadow:0 8px 20px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer}
   .cta:active{transform:scale(.98)}
   .cta[disabled]{background:var(--card2);color:var(--txt3);box-shadow:none;cursor:default}
   /* ============ TAB: QUEST ============ */
   .qbar{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:6px 0 10px;
     background:linear-gradient(var(--bg) 70%,transparent)}
-  .qbar button{flex:1;padding:10px 0;border:none;border-radius:4px;background:var(--card);
-    color:var(--txt2);font-size:12px;font-weight:600;box-shadow:var(--shadow);cursor:pointer;
-    display:flex;align-items:center;justify-content:center;gap:6px}
+  .qbar button{flex:1;padding:12px 0;border:none;border-radius:6px;background:#16191E;
+    color:#AAB3BC;font-size:11px;font-weight:600;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    box-shadow:0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.03)}
   .qbar button .mi{font-size:16px}
   .qbar button:active{transform:scale(.97)}
   .qbar .pause{color:var(--acc)}
@@ -135,13 +137,19 @@
   .sceneview{display:none}
   .sceneview.on{display:block;animation:fade .18s ease}
   .btnrow{display:flex;gap:8px;margin-top:10px}
-  .btn{flex:1;padding:13px 0;border:none;border-radius:4px;background:var(--card);
-    color:var(--txt);font-size:13px;font-weight:600;box-shadow:var(--shadow);cursor:pointer;
-    border:1px solid rgba(255,255,255,.04)}
+  .btn{flex:1;padding:16px 8px;border:none;border-radius:6px;background:#16191E;
+    color:#C3CAD2;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;gap:6px;box-shadow:0 6px 16px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.03)}
+  .btn .mi{font-size:20px;color:var(--txt2)}
+  .btn .big{font-family:ui-monospace,'SF Mono',monospace;font-size:20px;font-weight:600;color:#E4E8ED}
   .btn:active{transform:scale(.97)}
-  .btn.hint{background:var(--acc-soft);border-color:rgba(232,184,96,.25);color:var(--acc)}
-  .btn.stop{color:var(--bad)}
-  .btn.ok{background:rgba(95,208,138,.1);border-color:rgba(95,208,138,.3);color:var(--ok)}
+  .btn.hint{background:#191B1F;border-color:rgba(232,184,96,.14);color:var(--acc)}
+  .btn.hint .mi,.btn.hint .big{color:var(--acc)}
+  .btn.stop{color:#C99393}
+  .btn.stop .mi,.btn.stop .big{color:#C99393}
+  .btn.ok{background:#151A17;border-color:rgba(95,208,138,.18);color:#9CCDB0}
+  .btn.ok .mi{color:#9CCDB0}
   .btn.wide{width:100%}
   .sol{margin-top:12px;padding:14px 16px;border-radius:4px;background:var(--card2);
     font-size:13px;color:var(--txt2);display:flex;align-items:center;gap:10px}
@@ -153,6 +161,8 @@
   nav button .mi{font-size:22px}
   nav button.on{color:var(--acc)}
   nav button.on .mi{filter:drop-shadow(0 0 8px rgba(232,184,96,.5))}
+  #app{display:none;flex:1;flex-direction:column;min-height:0}
+  #app.on{display:flex}
   /* ============ ВЫБОР КВЕСТА ============ */
   #app{flex:1;min-height:0;display:none;flex-direction:column}
   #app.on{display:flex}
@@ -202,14 +212,14 @@
     <div class="ch-title">Мои квесты</div>
     <div class="ch-sub">Нажмите на квест, чтобы открыть описание</div>
     <div class="tiles">
-      <div class="tile" data-q="0"><img src="posters/whisper.jpg" alt=""><div class="tm">3 задания</div><div class="tn">Дом шёпота</div></div>
+      <div class="tile" data-q="0"><img src="posters/main.jpg" alt=""><div class="tm">3 задания</div><div class="tn">Дом шёпота</div></div>
       <div class="tile" data-q="1"><img src="posters/hall.jpg" alt=""><div class="tm">4 задания</div><div class="tn">Зеркальный зал</div></div>
       <div class="tile" data-q="2"><img src="posters/attic.jpg" alt=""><div class="tm">2 задания</div><div class="tn">Чердак и цифры</div></div>
       <div class="tile" style="background:var(--card);display:flex;align-items:center;justify-content:center;height:190px"><span class="mi" style="font-size:34px;color:var(--txt3)">add</span></div>
     </div>
     <div class="modal" id="qmodal">
       <div class="sheet">
-        <img class="mp" id="mPoster" src="posters/whisper.jpg" alt="">
+        <img class="mp" id="mPoster" src="posters/main.jpg" alt="">
         <div class="mb">
           <h3 id="mTitle">Дом шёпота</h3>
           <div class="ms" id="mSub">Атмосферный квест · 3 задания · ~75 мин</div>
@@ -256,12 +266,12 @@
     <!-- ================= ДАШБОРД ================= -->
     <section class="tab" id="tab-dash">
       <h2>Ход квеста</h2>
-      <div class="card">
+      <div class="card" style="background:#14171C;padding:22px 16px 18px">
         <div class="dash-timer">
-          <div class="big" id="tm2">01:24:37</div>
+          <div class="big" id="tm2" style="font-size:40px;letter-spacing:2px;color:#E4E8ED">01:24:37</div>
           <div class="live"><span class="dot"></span>идёт</div>
         </div>
-        <div class="prog"><i></i></div>
+        <div class="prog" style="background:#22262C"><i></i></div>
         <div style="font-size:11px;color:var(--txt3);margin-top:8px">Выполнено 2 из 3 заданий</div>
       </div>
       <h2>Сейчас в игре</h2>
@@ -310,7 +320,9 @@
         </div>
         <h2>Быстрые реплики</h2>
         <div class="btnrow">
-          <button class="btn">misc1</button><button class="btn">misc2</button><button class="btn">misc3</button>
+          <button class="btn"><span class="big">1</span><span class="mi">casino</span><span>misc</span></button>
+          <button class="btn"><span class="big">2</span><span class="mi">casino</span><span>misc</span></button>
+          <button class="btn"><span class="big">3</span><span class="mi">casino</span><span>misc</span></button>
         </div>
       </div>
 
@@ -320,16 +332,24 @@
           Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
         <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
         <h2>Подсказки</h2>
-        <div class="btnrow"><button class="btn hint">1 · Тишина</button><button class="btn hint">2 · Отражения</button><button class="btn hint">3 · Числа</button></div>
+        <div class="btnrow">
+          <button class="btn hint"><span class="big">1</span><span class="mi">hearing</span><span>Тишина</span></button>
+          <button class="btn hint"><span class="big">2</span><span class="mi">wb_sunny</span><span>Отражения</span></button>
+          <button class="btn hint"><span class="big">3</span><span class="mi">pin</span><span>Числа</span></button>
+        </div>
         <h2>Остановки</h2>
-        <div class="btnrow"><button class="btn stop">1</button><button class="btn stop">2</button><button class="btn stop">3</button></div>
+        <div class="btnrow">
+          <button class="btn stop"><span class="big">1</span><span class="mi">front_hand</span><span>Стоп</span></button>
+          <button class="btn stop"><span class="big">2</span><span class="mi">front_hand</span><span>Стоп</span></button>
+          <button class="btn stop"><span class="big">3</span><span class="mi">front_hand</span><span>Стоп</span></button>
+        </div>
         <h2>Фон</h2>
         <div class="btnrow">
-          <button class="btn"><span class="mi" style="font-size:16px">bedtime</span> Спокойный</button><button class="btn" style="background:var(--acc-soft);border-color:rgba(232,184,96,.3);color:var(--acc)"><span class="mi" style="font-size:16px">bolt</span> Тревожный</button><button class="btn"><span class="mi" style="font-size:16px">local_fire_department</span> Активный</button>
+          <button class="btn"><span class="mi">bedtime</span><span>Спокойный</span></button><button class="btn hint" style="width:100%"><span class="mi">bolt</span><span>Тревожный</span></button><button class="btn"><span class="mi">local_fire_department</span><span>Активный</span></button>
         </div>
         <h2>Итог</h2>
-        <div class="btnrow"><button class="btn ok"><span class="mi" style="font-size:16px">check</span> Успех</button><button class="btn stop"><span class="mi" style="font-size:16px">close</span> Не успех</button></div>
-        <div class="btnrow"><button class="btn wide" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'"><span class="mi" style="font-size:16px">arrow_back</span> К списку сцен</button></div>
+        <div class="btnrow"><button class="btn ok"><span class="mi">check</span><span>Успех</span></button><button class="btn stop"><span class="mi">close</span><span>Не успех</span></button></div>
+        <div class="btnrow"><button class="btn wide" style="flex-direction:row" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'"><span class="mi">arrow_back</span><span>К списку сцен</span></button></div>
       </div>
 
       <script>
@@ -356,7 +376,7 @@
 <script>
   // ---- выбор квеста ----
   const QUESTS=[
-    {t:'Дом шёпота',s:'Атмосферный квест · 3 задания · ~75 мин',d:'Старый дом на окраине города давно пустует — но ночами из его окон доносится шёпот. Ваша команда заходит внутрь, чтобы найти источник. Каждое задание открывает новую комнату и новую тайну.',p:'posters/whisper.jpg'},
+    {t:'Дом шёпота',s:'Атмосферный квест · 3 задания · ~75 мин',d:'Старый дом на окраине города давно пустует — но ночами из его окон доносится шёпот. Ваша команда заходит внутрь, чтобы найти источник. Каждое задание открывает новую комнату и новую тайну.',p:'posters/main.jpg'},
     {t:'Зеркальный зал',s:'Квест-загадка · 4 задания · ~90 мин',d:'Бальный зал, где каждое зеркало отражает не совсем то, что стоит перед ним. Найдите настоящую лестницу среди отражений — и не обернитесь на шёпот за спиной.',p:'posters/hall.jpg'},
     {t:'Чердак и цифры',s:'Короткий квест · 2 задания · ~30 мин',d:'На чердаке старых часов спрятан сейф. Цифры по всей стене, свеча догорает — успеете ли вы собрать код раньше, чем дом снова уснёт?',p:'posters/attic.jpg'},
   ];
@@ -370,7 +390,6 @@
   qm.addEventListener('click',e=>{ if(e.target===qm) qm.classList.remove('on'); });
   mOpen.onclick=()=>{ qm.classList.remove('on'); choose.style.display='none';
     app.classList.add('on'); document.getElementById('tab-quest').classList.add('on'); };
-  document.getElementById('hTitle').textContent='';
   // ---- вкладки ----
   document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
