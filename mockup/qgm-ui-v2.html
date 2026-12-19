@@ -308,6 +308,63 @@
         доносится шёпот. Ваша команда заходит внутрь, чтобы найти источник. Каждое задание открывает
         новую комнату и новую тайну. Ведущий управляет звуками: шёпот нарастает, фон меняется,
         а остановить вас может только тишина…</p></div>
+<h2 style="margin-top:14px">Подготовка к старту</h2>
+      <div class="card" style="padding:4px 0" id="prepList">
+        <div class="prep-item done"><div class="box"><span class="mi" style="font-size:16px">check</span></div><div><div class="t">Квест загружен</div><div class="s">«Дом шёпота» импортирован</div></div></div>
+        <div class="prep-item"><div class="box"></div><div><div class="t">Колонка подключена</div><div class="s">Bluetooth-аудиовыход выбран</div></div></div>
+        <div class="prep-item"><div class="box"></div><div><div class="t">Пульт проверен</div><div class="s">BT-клавиатура: подсказки и стопы</div></div></div>
+        <div class="prep-item"><div class="box"></div><div><div class="t">Фон прослушан</div><div class="s">Спокойный / тревожный / активный</div></div></div>
+        <div class="prep-item"><div class="box"></div><div><div class="t">Батарея &gt; 50%</div><div class="s">Телефон и колонка</div></div></div>
+      </div>
+      <div class="ready" id="ready"><span class="mi" style="font-size:16px">check_circle</span> Всё готово — можно стартовать</div>
+      <button class="cta" id="startBtn" disabled>Старт квеста</button>
+        </section>
+
+    <!-- ================= СЦЕНЫ ================= -->
+    <section class="tab" id="tab-scenes">
+      <h2>Сцены</h2>
+      <div id="qScenes">
+        
+        <div class="scenes">
+          <div class="scenerow">
+            <div class="scene done" style="height:44px"><div class="n">01</div><div class="nm">Шёпот в холле</div></div>
+            <button class="sbtn" onclick="document.querySelectorAll('.sdetails').forEach(d=>d.classList.remove('on'));this.parentElement.nextElementSibling.classList.add('on')"><span class="mi">info</span></button>
+            <button class="sbtn play" onclick="document.querySelectorAll('nav button')[3].click()"><span class="mi">play_arrow</span></button>
+          </div>
+          <div class="sdetails">
+            <div class="card"><p class="tasktext">В холле, под старым зеркалом, что-то тихо шепчет. Найдите источник шёпота и назовите имя, которое он повторяет.</p></div>
+            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Источник — трюх-зеркало за портретом хозяйки</div>
+          </div>
+          <div class="scenerow">
+            <div class="scene cur" style="height:44px"><div class="n">02</div><div class="nm">Витраж в библиотеке</div></div>
+            <button class="sbtn" onclick="document.querySelectorAll('.sdetails').forEach(d=>d.classList.remove('on'));this.parentElement.nextElementSibling.classList.add('on')"><span class="mi">info</span></button>
+            <button class="sbtn play" onclick="document.querySelectorAll('nav button')[3].click()"><span class="mi">play_arrow</span></button>
+          </div>
+          <div class="sdetails">
+            <div class="card"><p class="tasktext">В библиотеке стоит витраж, разбитый на семь частей. Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
+            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
+          </div>
+          <div class="scenerow">
+            <div class="scene" style="height:44px"><div class="n">03</div><div class="nm">Чердак и цифры</div></div>
+            <button class="sbtn" onclick="document.querySelectorAll('.sdetails').forEach(d=>d.classList.remove('on'));this.parentElement.nextElementSibling.classList.add('on')"><span class="mi">info</span></button>
+            <button class="sbtn play" onclick="document.querySelectorAll('nav button')[3].click()"><span class="mi">play_arrow</span></button>
+          </div>
+          <div class="sdetails">
+            <div class="card"><p class="tasktext">На чердаке спрятан сейф с кодовым замком. Цифры разбросаны по стене — соберите код.</p></div>
+            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Код: 4-7-1-3</div>
+          </div>
+        </div>
+
+      <div id="qReplies">
+        <h2 style="margin-top:14px">Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
+        <div class="rows">
+          <button class="rowbtn sm"><span class="num">1</span><span class="lbl">Время идёт</span><span class="mi">schedule</span></button>
+          <button class="rowbtn sm"><span class="num">2</span><span class="lbl">Вы не одни</span><span class="mi">directions_walk</span></button>
+          <button class="rowbtn sm"><span class="num">3</span><span class="lbl">Пять минут</span><span class="mi">hourglass_empty</span></button>
+          <button class="rowbtn sm"><span class="num">4</span><span class="lbl">Тайминга нет</span><span class="mi">hourglass_empty</span></button>
+        </div>
+      </div>
+
     </section>
 
     <!-- ================= ДАШБОРД ================= -->
@@ -336,78 +393,16 @@
       </div>
     </section>
 
-    <!-- ================= ПОДГОТОВКА ================= -->
-    <section class="tab" id="tab-prep">
-      <h2>Чеклист перед стартом</h2>
-      <div class="card" style="padding:4px 0" id="prepList">
-        <div class="prep-item done"><div class="box"><span class="mi" style="font-size:16px">check</span></div><div><div class="t">Квест загружен</div><div class="s">«Дом шёпота» импортирован</div></div></div>
-        <div class="prep-item"><div class="box"></div><div><div class="t">Колонка подключена</div><div class="s">Bluetooth-аудиовыход выбран</div></div></div>
-        <div class="prep-item"><div class="box"></div><div><div class="t">Пульт проверен</div><div class="s">BT-клавиатура: подсказки и стопы</div></div></div>
-        <div class="prep-item"><div class="box"></div><div><div class="t">Фон прослушан</div><div class="s">Спокойный / тревожный / активный</div></div></div>
-        <div class="prep-item"><div class="box"></div><div><div class="t">Батарея &gt; 50%</div><div class="s">Телефон и колонка</div></div></div>
-      </div>
-      <div class="ready" id="ready"><span class="mi" style="font-size:16px">check_circle</span> Всё готово — можно стартовать</div>
-      <button class="cta" id="startBtn" disabled>Старт квеста</button>
-    </section>
 
     <!-- ================= КВЕСТ ================= -->
-    <section class="tab on" id="tab-quest">
+    <section class="tab" id="tab-scene">
       <div class="qbar">
         <button class="pause"><span class="mi">pause</span> Пауза</button>
         <button class="stop"><span class="mi">stop</span> Стоп</button>
         <button><span class="mi">restart_alt</span> Рестарт</button>
       </div>
 
-      <div class="seg">
-        <button class="on" id="segScenes"><span class="mi">theaters</span> Сцены</button>
-        <button id="segReplies"><span class="mi">campaign</span> Реплики</button>
-      </div>
-
-      <div id="qScenes">
-        <h2 style="margin-top:14px">Сцены</h2>
-        <div class="scenes">
-          <div class="scenerow">
-            <div class="scene done" style="height:44px"><div class="n">01</div><div class="nm">Шёпот в холле</div></div>
-            <button class="sbtn" onclick="this.parentElement.nextElementSibling.classList.toggle('on')"><span class="mi">info</span></button>
-            <button class="sbtn play" onclick="document.getElementById('qScenes').style.display='none';document.getElementById('qScene').style.display='block'"><span class="mi">play_arrow</span></button>
-          </div>
-          <div class="sdetails">
-            <div class="card"><p class="tasktext">В холле, под старым зеркалом, что-то тихо шепчет. Найдите источник шёпота и назовите имя, которое он повторяет.</p></div>
-            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Источник — трюх-зеркало за портретом хозяйки</div>
-          </div>
-          <div class="scenerow">
-            <div class="scene cur" style="height:44px"><div class="n">02</div><div class="nm">Витраж в библиотеке</div></div>
-            <button class="sbtn" onclick="this.parentElement.nextElementSibling.classList.toggle('on')"><span class="mi">info</span></button>
-            <button class="sbtn play" onclick="document.getElementById('qScenes').style.display='none';document.getElementById('qScene').style.display='block'"><span class="mi">play_arrow</span></button>
-          </div>
-          <div class="sdetails">
-            <div class="card"><p class="tasktext">В библиотеке стоит витраж, разбитый на семь частей. Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
-            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
-          </div>
-          <div class="scenerow">
-            <div class="scene" style="height:44px"><div class="n">03</div><div class="nm">Чердак и цифры</div></div>
-            <button class="sbtn" onclick="this.parentElement.nextElementSibling.classList.toggle('on')"><span class="mi">info</span></button>
-            <button class="sbtn play" onclick="document.getElementById('qScenes').style.display='none';document.getElementById('qScene').style.display='block'"><span class="mi">play_arrow</span></button>
-          </div>
-          <div class="sdetails">
-            <div class="card"><p class="tasktext">На чердаке спрятан сейф с кодовым замком. Цифры разбросаны по стене — соберите код.</p></div>
-            <div class="sol"><span class="mi" style="font-size:16px;color:var(--acc)">key</span> Код: 4-7-1-3</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="qReplies" style="display:none">
-        <h2 style="margin-top:14px">Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
-        <div class="rows">
-          <button class="rowbtn sm"><span class="num">1</span><span class="lbl">Время идёт</span><span class="mi">schedule</span></button>
-          <button class="rowbtn sm"><span class="num">2</span><span class="lbl">Вы не одни</span><span class="mi">directions_walk</span></button>
-          <button class="rowbtn sm"><span class="num">3</span><span class="lbl">Пять минут</span><span class="mi">hourglass_empty</span></button>
-          <button class="rowbtn sm"><span class="num">4</span><span class="lbl">Тайминга нет</span><span class="mi">hourglass_empty</span></button>
-        </div>
-      </div>
-      </div>
-
-      <div class="sceneview on" id="qScene" style="display:none">
+      <div class="sceneview on" id="qScene">
         <h2>Сцена 02 · Витраж в библиотеке</h2>
         <div class="card"><p class="tasktext">В библиотеке стоит витраж, разбитый на семь частей.
           Найдите порядок сборки — подсказки скрыты в книгах на нижних полках.</p></div>
@@ -446,7 +441,7 @@
           <button class="btn ok"><span class="mi">check</span><span>Успех</span></button>
           <button class="btn stop"><span class="mi">close</span><span>Не успех</span></button>
         </div>
-        <div class="btnrow"><button class="btn wide" style="flex-direction:row" onclick="document.getElementById('qScene').style.display='none';document.getElementById('qScenes').style.display='block'"><span class="mi">arrow_back</span><span>К списку сцен</span></button></div>
+        <div class="btnrow"><button class="btn wide" style="flex-direction:row" onclick="document.querySelectorAll('nav button')[2].click()"><span class="mi">arrow_back</span><span>К списку сцен</span></button></div>
       </div>
 
       <script>
@@ -468,8 +463,8 @@
   <nav>
     <button data-t="info"><span class="mi">menu_book</span>Инфо</button>
     <button data-t="dash"><span class="mi">dashboard</span>Дашборд</button>
-    <button data-t="prep"><span class="mi">checklist</span>Готов</button>
-    <button class="on" data-t="quest"><span class="mi">theater_comedy</span>Квест</button>
+    <button data-t="scenes"><span class="mi">theaters</span>Сцены</button>
+    <button data-t="scene"><span class="mi">theater_comedy</span>Сцена</button>
   </nav>
   </div><!-- /app -->
   <div class="home"></div>
@@ -515,5 +510,6 @@
     document.getElementById('tm').textContent=t;document.getElementById('tm2').textContent=t;
   },1000);
 </script>
+</div>
 </body>
 </html>
