@@ -67,14 +67,9 @@
   /* ============ TAB: INFO ============ */
   .cover{
     height:200px;border-radius:20px;position:relative;overflow:hidden;
-    background:
-      radial-gradient(90% 90% at 80% 10%, rgba(232,184,96,.18), transparent 55%),
-      radial-gradient(70% 60% at 20% 90%, rgba(120,90,200,.15), transparent 60%),
-      linear-gradient(160deg,#232030,#0E1216 60%);
+    background:linear-gradient(rgba(6,9,13,.15),rgba(6,9,13,.75)),url('posters/whisper.jpg') center/cover;
     display:flex;align-items:flex-end;box-shadow:var(--shadow);border-radius:5px;
   }
-  .cover::after{content:"";position:absolute;inset:0;
-    background:radial-gradient(40% 30% at 70% 35%, rgba(255,255,255,.05), transparent)}
   .cover .whisper{position:absolute;top:22px;right:20px;font-size:56px;opacity:.9;color:var(--acc);filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}
   .cover .ct{padding:18px}
   .cover .ct b{font-size:22px;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.6)}
@@ -158,6 +153,42 @@
   nav button .mi{font-size:22px}
   nav button.on{color:var(--acc)}
   nav button.on .mi{filter:drop-shadow(0 0 8px rgba(232,184,96,.5))}
+  /* ============ ВЫБОР КВЕСТА ============ */
+  #app{flex:1;min-height:0;display:none;flex-direction:column}
+  #app.on{display:flex}
+  #choose{flex:1;overflow-y:auto;padding:4px 20px 24px;scrollbar-width:none;display:none}
+  #choose.on{display:block;animation:fade .18s ease}
+  #choose::-webkit-scrollbar{display:none}
+  .ch-title{font-size:22px;font-weight:600;margin:8px 0 4px}
+  .ch-sub{font-size:12px;color:var(--txt3);margin-bottom:16px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tile{border-radius:6px;overflow:hidden;cursor:pointer;position:relative;
+    box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.04);transition:.15s}
+  .tile:active{transform:scale(.97)}
+  .tile img{width:100%;height:190px;object-fit:cover;display:block}
+  .tile .tn{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 10px;
+    background:linear-gradient(transparent,rgba(5,8,12,.92));font-size:13px;font-weight:600}
+  .tile .tm{position:absolute;top:8px;left:8px;background:rgba(5,8,12,.7);border-radius:3px;
+    padding:3px 8px;font-size:10px;color:var(--txt2)}
+  .modal{position:absolute;inset:0;z-index:20;display:none;align-items:flex-end;
+    background:rgba(4,6,9,.72);backdrop-filter:blur(6px)}
+  .modal.on{display:flex;animation:fade .2s ease}
+  .sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:10px 10px 0 0;
+    scrollbar-width:none}
+  .sheet::-webkit-scrollbar{display:none}
+  .sheet .mp{width:100%;height:300px;object-fit:cover;display:block}
+  .sheet .mb{padding:16px 20px 28px}
+  .sheet h3{font-size:20px;font-weight:600}
+  .sheet .ms{font-size:12px;color:var(--txt3);margin:4px 0 12px}
+  .sheet p{font-size:14px;line-height:1.65;color:var(--txt2)}
+  .sheet .chips{display:flex;gap:8px;margin:14px 0}
+  .mrow{display:flex;gap:10px;margin-top:16px}
+  .mbtn{flex:1;padding:14px 0;border:none;border-radius:4px;font-size:14px;font-weight:600;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px}
+  .mbtn.back{background:var(--card);color:var(--txt2);box-shadow:var(--shadow)}
+  .mbtn.open{background:linear-gradient(180deg,#F0C573,#E8B860);color:#231a08;
+    box-shadow:0 8px 20px rgba(232,184,96,.25), inset 0 1px 0 rgba(255,255,255,.4)}
+  .mbtn .mi{font-size:18px}
   .home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:120px;height:4px;
     border-radius:2px;background:#2a323c}
 </style>
@@ -166,6 +197,34 @@
 <div class="phone">
   <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
 
+  <!-- ВЫБОР КВЕСТА -->
+  <div id="choose" class="on">
+    <div class="ch-title">Мои квесты</div>
+    <div class="ch-sub">Нажмите на квест, чтобы открыть описание</div>
+    <div class="tiles">
+      <div class="tile" data-q="0"><img src="posters/whisper.jpg" alt=""><div class="tm">3 задания</div><div class="tn">Дом шёпота</div></div>
+      <div class="tile" data-q="1"><img src="posters/hall.jpg" alt=""><div class="tm">4 задания</div><div class="tn">Зеркальный зал</div></div>
+      <div class="tile" data-q="2"><img src="posters/attic.jpg" alt=""><div class="tm">2 задания</div><div class="tn">Чердак и цифры</div></div>
+      <div class="tile" style="background:var(--card);display:flex;align-items:center;justify-content:center;height:190px"><span class="mi" style="font-size:34px;color:var(--txt3)">add</span></div>
+    </div>
+    <div class="modal" id="qmodal">
+      <div class="sheet">
+        <img class="mp" id="mPoster" src="posters/whisper.jpg" alt="">
+        <div class="mb">
+          <h3 id="mTitle">Дом шёпота</h3>
+          <div class="ms" id="mSub">Атмосферный квест · 3 задания · ~75 мин</div>
+          <p id="mDesc">Старый дом на окраине города давно пустует — но ночами из его окон доносится шёпот…</p>
+          <div class="chips"><div class="chip"><span class="mi" style="font-size:14px">schedule</span> ~75 мин</div><div class="chip"><span class="mi" style="font-size:14px">groups</span> 2–8 игроков</div></div>
+          <div class="mrow">
+            <button class="mbtn back" id="mBack"><span class="mi">arrow_back</span> Назад</button>
+            <button class="mbtn open" id="mOpen"><span class="mi">play_arrow</span> Открыть</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
   <header>
     <div class="h-cover"><span class="mi">hearing</span></div>
     <div>
@@ -290,10 +349,28 @@
     <button data-t="prep"><span class="mi">checklist</span>Готов</button>
     <button class="on" data-t="quest"><span class="mi">theater_comedy</span>Квест</button>
   </nav>
+  </div><!-- /app -->
   <div class="home"></div>
 </div>
 
 <script>
+  // ---- выбор квеста ----
+  const QUESTS=[
+    {t:'Дом шёпота',s:'Атмосферный квест · 3 задания · ~75 мин',d:'Старый дом на окраине города давно пустует — но ночами из его окон доносится шёпот. Ваша команда заходит внутрь, чтобы найти источник. Каждое задание открывает новую комнату и новую тайну.',p:'posters/whisper.jpg'},
+    {t:'Зеркальный зал',s:'Квест-загадка · 4 задания · ~90 мин',d:'Бальный зал, где каждое зеркало отражает не совсем то, что стоит перед ним. Найдите настоящую лестницу среди отражений — и не обернитесь на шёпот за спиной.',p:'posters/hall.jpg'},
+    {t:'Чердак и цифры',s:'Короткий квест · 2 задания · ~30 мин',d:'На чердаке старых часов спрятан сейф. Цифры по всей стене, свеча догорает — успеете ли вы собрать код раньше, чем дом снова уснёт?',p:'posters/attic.jpg'},
+  ];
+  const choose=document.getElementById('choose'),app=document.getElementById('app'),qm=document.getElementById('qmodal');
+  document.querySelectorAll('.tile[data-q]').forEach(t=>t.addEventListener('click',()=>{
+    const q=QUESTS[+t.dataset.q];
+    mPoster.src=q.p; mTitle.textContent=q.t; mSub.textContent=q.s; mDesc.textContent=q.d;
+    qm.classList.add('on');
+  }));
+  mBack.onclick=()=>qm.classList.remove('on');
+  qm.addEventListener('click',e=>{ if(e.target===qm) qm.classList.remove('on'); });
+  mOpen.onclick=()=>{ qm.classList.remove('on'); choose.style.display='none';
+    app.classList.add('on'); document.getElementById('tab-quest').classList.add('on'); };
+  document.getElementById('hTitle').textContent='';
   // ---- вкладки ----
   document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
