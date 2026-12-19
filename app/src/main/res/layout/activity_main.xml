@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0D1115">
@@ -67,6 +68,7 @@
             android:orientation="horizontal">
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnImportZip"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
@@ -78,6 +80,7 @@
                 android:textColor="#D7DEE5" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnPickFolder"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
@@ -175,6 +178,7 @@
             android:orientation="horizontal">
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnModalBack"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
@@ -186,6 +190,7 @@
                 android:textColor="#8D99A6" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnModalOpen"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
@@ -275,13 +280,19 @@
                     android:id="@+id/tvTimerState"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.15"
-                    android:text="ИДЁТ"
-                    android:textColor="#5E6B78"
+                    android:background="@drawable/bg_status_pill"
+                    android:letterSpacing="0.12"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:text="ГОТОВ"
+                    android:textColor="#8D99A6"
                     android:textSize="10sp" />
             </LinearLayout>
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnSettings"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -303,6 +314,7 @@
             android:paddingEnd="12dp">
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnPause"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -315,6 +327,7 @@
                 android:textSize="12sp" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnStop"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -327,6 +340,7 @@
                 android:textSize="12sp" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnRestart"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -427,6 +441,7 @@
                         android:orientation="vertical" />
 
                     <Button
+                app:backgroundTint="@null"
                         android:id="@+id/btnStartQuest"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
@@ -534,6 +549,7 @@
                         android:orientation="horizontal">
 
                         <Button
+                app:backgroundTint="@null"
                             android:id="@+id/btnDashBgStop"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
@@ -546,6 +562,7 @@
                             android:textSize="12sp" />
 
                         <Button
+                app:backgroundTint="@null"
                             android:id="@+id/btnDashBack"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
@@ -677,17 +694,19 @@
                         android:textStyle="italic" />
 
                     <Button
+                app:backgroundTint="@null"
                         android:id="@+id/btnSceneIntro"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_btn_dark"
-                        android:gravity="start|center_vertical"
+                        android:background="@drawable/bg_btn_amber"
+                        android:gravity="center"
                         android:paddingStart="14dp"
                         android:text="↺  Вступление"
                         android:textAllCaps="false"
-                        android:textColor="#C9A96A"
-                        android:textSize="13sp" />
+                        android:textColor="#1A1408"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvFreeHeader"
@@ -744,6 +763,7 @@
                         android:orientation="horizontal">
 
                         <Button
+                app:backgroundTint="@null"
                             android:id="@+id/btnSceneOk"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
@@ -756,6 +776,7 @@
                             android:textSize="12sp" />
 
                         <Button
+                app:backgroundTint="@null"
                             android:id="@+id/btnSceneFail"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
@@ -769,6 +790,7 @@
                     </LinearLayout>
 
                     <Button
+                app:backgroundTint="@null"
                         android:id="@+id/btnSceneBack"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="match_parent"
@@ -790,6 +812,7 @@
             android:orientation="horizontal">
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/navInfo"
                 style="@style/NavButton"
                 android:drawableTop="@drawable/ic_nav_info"
@@ -798,6 +821,7 @@
                 android:text="Инфо" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/navDash"
                 style="@style/NavButton"
                 android:drawableTop="@drawable/ic_nav_dashboard"
@@ -806,6 +830,7 @@
                 android:text="Дашборд" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/navScenes"
                 style="@style/NavButton"
                 android:drawableTop="@drawable/ic_nav_scenes"
@@ -814,6 +839,7 @@
                 android:text="Сцены" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/navScene"
                 style="@style/NavButton"
                 android:drawableTop="@drawable/ic_nav_scene"
@@ -877,6 +903,7 @@
                     android:orientation="vertical" />
 
                 <Button
+                app:backgroundTint="@null"
                     android:id="@+id/btnTestBg"
                     style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="match_parent"
@@ -903,6 +930,7 @@
                     android:orientation="vertical" />
 
                 <Button
+                app:backgroundTint="@null"
                     android:id="@+id/btnTestVoice"
                     style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="match_parent"
@@ -956,6 +984,7 @@
             android:padding="12dp">
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnChangeFolder"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
@@ -967,6 +996,7 @@
                 android:textColor="#D7DEE5" />
 
             <Button
+                app:backgroundTint="@null"
                 android:id="@+id/btnSettingsBack"
                 android:layout_width="0dp"
                 android:layout_height="44dp"

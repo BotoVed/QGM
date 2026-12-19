@@ -163,10 +163,14 @@ object QuestParser {
     }
 
     private fun parseBg(o: JSONObject): BgTracks = BgTracks(
-        calm = parseRef(o.opt("calm")),
-        tense = parseRef(o.opt("tense")),
-        active = parseRef(o.opt("active")),
+        calm = parseRef(o.opt("calm"))?.withBgLabel("Спокойный фон"),
+        tense = parseRef(o.opt("tense"))?.withBgLabel("Тревожный фон"),
+        active = parseRef(o.opt("active"))?.withBgLabel("Активный фон"),
     )
+
+    /** Для фоновой дорожки без явной подписи — человекочитаемое название по ключу. */
+    private fun AudioRef.withBgLabel(friendly: String): AudioRef =
+        if (label == labelFromFileName(file)) copy(label = friendly) else this
 
     private fun labelFromFileName(fileName: String): String =
         fileName.substringBeforeLast('.').replace('_', ' ').replace('-', ' ')

@@ -311,7 +311,18 @@ class MainActivity : AppCompatActivity() {
             paused -> "ПАУЗА"
             else -> "ИДЁТ"
         }
-        findViewById<TextView>(R.id.tvTimerState).text = state
+        val tvState = findViewById<TextView>(R.id.tvTimerState)
+        tvState.text = state
+        val (txt, stroke, fill) = when {
+            !questStarted -> Triple("#8D99A6", "#3A4550", "#1F262C")
+            stopped -> Triple("#F2A0A0", "#B3565B", "#221717")
+            paused -> Triple("#E4C98A", "#8A6F3A", "#241F12")
+            else -> Triple("#EED9A8", "#8A6F3A", "#241F12")
+        }
+        tvState.setTextColor(Color.parseColor(txt))
+        val bg = tvState.background.mutate() as android.graphics.drawable.GradientDrawable
+        bg.setStroke((1 * resources.displayMetrics.density).toInt(), Color.parseColor(stroke))
+        bg.setColor(Color.parseColor(fill))
         val btnPause = findViewById<Button>(R.id.btnPause)
         btnPause.text = if (paused && questStarted && !stopped) "▶  Дальше" else "⏸  Пауза"
         btnPause.isEnabled = questStarted && !stopped
@@ -498,9 +509,10 @@ class MainActivity : AppCompatActivity() {
         val fallback = TextView(this)
         fallback.background = this.getDrawable(R.drawable.bg_poster)
         fallback.gravity = Gravity.CENTER
-        fallback.text = "◆"
-        fallback.textSize = 30f
-        fallback.setTextColor(Color.parseColor("#C9A96A"))
+        fallback.text = title.trim().take(1).uppercase().ifEmpty { "◆" }
+        fallback.textSize = 72f
+        fallback.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        fallback.setTextColor(Color.parseColor("#8A6F3A"))
 
         var loaded = false
         if (coverUri != null) {
@@ -540,6 +552,10 @@ class MainActivity : AppCompatActivity() {
 
         val img = findViewById<ImageView>(R.id.ivModalPoster)
         val fb = findViewById<TextView>(R.id.tvModalPosterFallback)
+        fb.text = title.trim().take(1).uppercase().ifEmpty { "◆" }
+        fb.textSize = 96f
+        fb.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        fb.setTextColor(Color.parseColor("#8A6F3A"))
         var loaded = false
         if (cover != null) {
             val uri = store.resolveForDoc(dir, cover)
@@ -730,19 +746,35 @@ class MainActivity : AppCompatActivity() {
 
             val cb = CheckBox(this)
             cb.buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#C9A96A"))
+            cb.scaleX = 1.2f
+            cb.scaleY = 1.2f
             val cbLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            cbLp.marginEnd = (10 * dp).toInt()
+            cbLp.marginEnd = (12 * dp).toInt()
             cb.layoutParams = cbLp
             row.addView(cb)
 
+            val textCol = LinearLayout(this)
+            textCol.orientation = LinearLayout.VERTICAL
+            textCol.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             val tv = TextView(this)
-            tv.text = item.text + (item.hint?.let { "  ·  $it" } ?: "")
+            tv.text = item.text
             tv.textSize = 13.5f
             tv.setTextColor(Color.parseColor("#C4CDD6"))
-            tv.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            row.addView(tv)
+            textCol.addView(tv)
+            item.hint?.let { hint ->
+                val tvHint = TextView(this)
+                tvHint.text = hint
+                tvHint.textSize = 11f
+                tvHint.setTextColor(Color.parseColor("#8D99A6"))
+                val hp = (tv.layoutParams as? LinearLayout.LayoutParams) ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                hp.topMargin = (2 * dp).toInt()
+                tvHint.layoutParams = hp
+                textCol.addView(tvHint)
+            }
+            row.addView(textCol)
 
             cb.setOnCheckedChangeListener { _, _ -> updateStartEnabled(checks) }
+            row.setOnClickListener { cb.toggle() }
             checks.add(cb)
             prepList.addView(row)
         }
@@ -998,22 +1030,23 @@ class MainActivity : AppCompatActivity() {
 
         bgCol.addView(colHeader("Фон"))
         val bgRefs = listOf(
-            "🌙" to task.audio.bg.calm,
-            "⚡" to task.audio.bg.tense,
-            "🔥" to task.audio.bg.active,
+            R.drawable.ic_bg_calm to task.audio.bg.calm,
+            R.drawable.ic_bg_tense to task.audio.bg.tense,
+            R.drawable.ic_bg_active to task.audio.bg.active,
         )
-        for ((icon, ref) in bgRefs) {
-            val b = pictButton("", icon)
-            if (ref != null) b.setOnClickListener { playBg(ref) }
-            else b.alpha = 0.35f
+        for ((iconRes, ref) in bgRefs) {
+            val b = iconButton(iconRes)
+            if (ref != null) {
+                b.setOnClickListener { playBg(ref) }
+                if (currentBgId == ref.file) {
+                    b.background = this.getDrawable(R.drawable.bg_btn_current)
+                    b.setTextColor(Color.parseColor("#EED9A8"))
+                }
+            } else b.alpha = 0.35f
             bgCol.addView(b, pictParams())
         }
-        val stopBg = Button(this)
-        stopBg.isAllCaps = false
-        stopBg.text = "⏹"
-        stopBg.textSize = 16f
-        stopBg.background = this.getDrawable(R.drawable.bg_btn_dark)
-        stopBg.setTextColor(Color.parseColor("#D69E9E"))
+        val stopBg = iconButton(R.drawable.ic_bg_stop)
+        stopBg.setTextColor(Color.parseColor("#F2A0A0"))
         stopBg.setOnClickListener { engine.stopBg(); renderDash() }
         stopBg.layoutParams = pictParams()
         bgCol.addView(stopBg)
@@ -1036,6 +1069,21 @@ class MainActivity : AppCompatActivity() {
         lp.bottomMargin = (6 * dp).toInt()
         tv.layoutParams = lp
         return tv
+    }
+
+    private var currentBgId: String? = null
+
+    private fun iconButton(iconRes: Int): Button {
+        val b = Button(this)
+        b.isAllCaps = false
+        b.background = this.getDrawable(R.drawable.bg_btn_dark)
+        b.setTextColor(Color.parseColor("#C9A96A"))
+        val dp = resources.displayMetrics.density
+        b.setCompoundDrawablesWithIntrinsicBounds(0, iconRes, 0, 0)
+        b.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#C9A96A"))
+        b.gravity = Gravity.CENTER
+        b.height = (48 * dp).toInt()
+        return b
     }
 
     private fun pictButton(num: String, icon: String): Button {
@@ -1113,6 +1161,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playBg(ref: AudioRef) {
+        currentBgId = ref?.file
+        renderScene(quest?.tasks?.firstOrNull { it.id == currentTaskId })
         val uri = store.resolve(ref.file) ?: return
         lastPlayed = ref.label
         lastIsBg = true
