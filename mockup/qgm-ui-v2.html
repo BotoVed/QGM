@@ -348,13 +348,17 @@
           <div class="scene cur"><div class="n">02</div><div class="nm">Витраж в библиотеке</div></div>
           <div class="scene"><div class="n">03</div><div class="nm">Чердак и цифры</div></div>
         </div>
+      </div>
+
+      <div id="qReplies" style="display:none">
         <h2 style="margin-top:14px">Быстрые реплики <span style="color:var(--txt3);text-transform:none;letter-spacing:0">· общие для квеста</span></h2>
-        <div class="rows" id="qReplies" style="display:none">
+        <div class="rows">
           <button class="rowbtn sm"><span class="num">1</span><span class="lbl">Время идёт</span><span class="mi">schedule</span></button>
           <button class="rowbtn sm"><span class="num">2</span><span class="lbl">Вы не одни</span><span class="mi">directions_walk</span></button>
           <button class="rowbtn sm"><span class="num">3</span><span class="lbl">Пять минут</span><span class="mi">hourglass_empty</span></button>
           <button class="rowbtn sm"><span class="num">4</span><span class="lbl">Тайминга нет</span><span class="mi">hourglass_empty</span></button>
         </div>
+      </div>
       </div>
 
       <div class="sceneview on" id="qScene" style="display:none">
@@ -391,7 +395,7 @@
         });
         document.getElementById('segReplies').addEventListener('click',()=>{
           segReplies.classList.add('on'); segScenes.classList.remove('on');
-          qReplies.style.display='flex'; qScenes.style.display='none';
+          qReplies.style.display='block'; qScenes.style.display='none';
         });
         // тап по сцене в списке → экран сцены
         document.querySelectorAll('#qScenes .scene').forEach(s=>s.addEventListener('click',()=>{
