@@ -13,18 +13,20 @@ class QuestStore(private val context: Context) {
     private var tree: DocumentFile? = null
     private var fileIndex: Map<String, Uri> = emptyMap()   // имя файла (lowercase) -> Uri
 
-    fun open(treeUri: Uri): Boolean {
-        context.contentResolver.takePersistableUriPermission(
-            treeUri,
-            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        )
-        val root = DocumentFile.fromTreeUri(context, treeUri) ?: return false
-        tree = root
-        val index = HashMap<String, Uri>()
-        indexTree(root, index)
-        fileIndex = index
-        return true
+    fun open(treeUri: Uri): Boolean = when (treeUri.scheme) {
+        "file" -> {
+            // Отладка/тесты: локальная папка (эмулятор, Robolectric)
+            val path = java.io.File(treeUri.path ?: "/")
+            if (path.isDirectory) openDoc(DocumentFile.fromFile(path)) else false
+        }
+        else -> {
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            DocumentFile.fromTreeUri(context, treeUri)?.let { openDoc(it) } ?: false
+        }
     }
 
     /** Переключиться на подпапку (например, распакованный из zip квест). */

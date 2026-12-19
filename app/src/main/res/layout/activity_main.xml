@@ -792,21 +792,33 @@
             <Button
                 android:id="@+id/navInfo"
                 style="@style/NavButton"
+                android:drawableTop="@drawable/ic_nav_info"
+                android:drawableTint="#6E7B88"
+                android:drawablePadding="3dp"
                 android:text="Инфо" />
 
             <Button
                 android:id="@+id/navDash"
                 style="@style/NavButton"
+                android:drawableTop="@drawable/ic_nav_dashboard"
+                android:drawableTint="#6E7B88"
+                android:drawablePadding="3dp"
                 android:text="Дашборд" />
 
             <Button
                 android:id="@+id/navScenes"
                 style="@style/NavButton"
+                android:drawableTop="@drawable/ic_nav_scenes"
+                android:drawableTint="#6E7B88"
+                android:drawablePadding="3dp"
                 android:text="Сцены" />
 
             <Button
                 android:id="@+id/navScene"
                 style="@style/NavButton"
+                android:drawableTop="@drawable/ic_nav_scene"
+                android:drawableTint="#6E7B88"
+                android:drawablePadding="3dp"
                 android:text="Сцена" />
         </LinearLayout>
     </LinearLayout>

@@ -280,7 +280,9 @@ class MainActivity : AppCompatActivity() {
     private fun showTab(id: String) {
         tabViews.forEach { (tid, v) -> v.visibility = if (tid == id) View.VISIBLE else View.GONE }
         navButtons.forEach { (nid, btn) ->
-            btn.setTextColor(Color.parseColor(if (nid == id) "#EED9A8" else "#6E7B88"))
+            val c = Color.parseColor(if (nid == id) "#EED9A8" else "#6E7B88")
+            btn.setTextColor(c)
+            btn.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(c)
         }
         if (id == "dash") renderDash()
     }
@@ -423,7 +425,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openRoot(uri: Uri): Boolean = try {
         store.open(uri)
-        rootDoc = DocumentFile.fromTreeUri(this, uri)
+        rootDoc = if (uri.scheme == "file") DocumentFile.fromFile(java.io.File(uri.path ?: "/"))
+        else DocumentFile.fromTreeUri(this, uri)
         true
     } catch (e: Exception) {
         false
