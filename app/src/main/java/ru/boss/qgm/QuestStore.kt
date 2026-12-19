@@ -60,7 +60,10 @@ class QuestStore(private val context: Context) {
 
     fun resolve(fileName: String?): Uri? {
         if (fileName.isNullOrEmpty()) return null
+        // quest.json может ссылаться с префиксом каталога ("audio/hint1.wav"),
+        // а индекс хранит голые имена — сравниваем по базовому имени.
         return fileIndex[fileName.lowercase()]
+            ?: fileIndex[fileName.substringAfterLast('/').lowercase()]
     }
 
     fun hasQuestJson(): Boolean = fileIndex.containsKey("quest.json")
