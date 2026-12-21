@@ -813,6 +813,15 @@
 
             <Button
                 app:backgroundTint="@null"
+                android:id="@+id/navHome"
+                style="@style/NavButton"
+                android:drawableTop="@drawable/ic_nav_home"
+                android:drawableTint="#6E7B88"
+                android:drawablePadding="3dp"
+                android:text="Выбор" />
+
+            <Button
+                app:backgroundTint="@null"
                 android:id="@+id/navInfo"
                 style="@style/NavButton"
                 android:drawableTop="@drawable/ic_nav_info"

@@ -124,6 +124,7 @@ class MainActivity : AppCompatActivity() {
             "dash" to findViewById(R.id.navDash),
             "scenes" to findViewById(R.id.navScenes),
             "scene" to findViewById(R.id.navScene),
+            "home" to findViewById(R.id.navHome),
         )
 
         findViewById<Button>(R.id.btnPickFolder).setOnClickListener { pickFolder() }
@@ -145,7 +146,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnDashBack).setOnClickListener { showTab("scenes") }
         findViewById<Button>(R.id.btnDashBgStop).setOnClickListener { engine.stopBg(); renderDash() }
 
-        navButtons.forEach { (id, btn) -> btn.setOnClickListener { showTab(id) } }
+        navButtons.forEach { (id, btn) ->
+            btn.setOnClickListener {
+                if (id == "home") showScreen(screenPicker) else showTab(id)
+            }
+        }
 
         showScreen(screenPicker)
         restoreLastFolder()
@@ -696,6 +701,7 @@ class MainActivity : AppCompatActivity() {
         val q = quest ?: return
         val img = findViewById<ImageView>(R.id.ivInfoPoster)
         val fb = findViewById<TextView>(R.id.tvInfoPosterFallback)
+        fb.text = (quest?.title ?: "").trim().take(1).uppercase().ifEmpty { "◆" }
         var loaded = false
         val cover = q.cover
         if (cover != null) {
@@ -781,10 +787,11 @@ class MainActivity : AppCompatActivity() {
         updateStartEnabled(checks)
     }
 
-    private fun updateStartEnabled(checks: List<CheckBox>) {
-        val allChecked = checks.all { it.isChecked }
-        findViewById<Button>(R.id.btnStartQuest).isEnabled = allChecked
-        findViewById<Button>(R.id.btnStartQuest).alpha = if (allChecked) 1f else 0.4f
+    /** Чеклист — только для информации, старт не блокирует. */
+    private fun updateStartEnabled(@Suppress("UNUSED_PARAMETER") checks: List<CheckBox>) {
+        val btn = findViewById<Button>(R.id.btnStartQuest)
+        btn.isEnabled = true
+        btn.alpha = 1f
     }
 
     // ---------- ВКЛАДКА СЦЕНЫ (список) ----------
@@ -939,8 +946,7 @@ class MainActivity : AppCompatActivity() {
         renderScene(task)
         renderScenes()
         showTab("scene")
-        // старт сцены: вступление + фон по умолчанию
-        playIntro()
+        // старт сцены: только фон по умолчанию; вступление — вручную кнопкой «Вступление»
         val bgKey = task.audio.defaultBg
         if (bgKey != null) {
             val ref = when (bgKey) {

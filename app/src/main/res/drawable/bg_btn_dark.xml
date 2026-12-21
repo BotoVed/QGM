@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#1B2127"/>
-    <corners android:radius="6dp"/>
-</shape>
+<!-- Единый стиль кнопок: карточка с верхним градиентным хайлайтом -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1A2025"/>
+            <corners android:radius="10dp"/>
+        </shape>
+    </item>
+    <item android:gravity="top">
+        <shape android:shape="rectangle">
+            <gradient android:angle="90" android:startColor="#14FFFFFF" android:endColor="#00FFFFFF"/>
+            <corners android:radius="10dp"/>
+        </shape>
+    </item>
+    <item android:gravity="top">
+        <shape android:shape="rectangle">
+            <size android:height="1dp"/>
+            <solid android:color="#1E262C"/>
+        </shape>
+    </item>
+</layer-list>
