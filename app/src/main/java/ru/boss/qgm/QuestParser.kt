@@ -35,6 +35,7 @@ data class Task(
     val name: String,
     val text: String,
     val solution: String?,
+    val master: String?,     // инструкция для мастера (вкладка «Мастеру»)
     val audio: AudioSet,     // глобальный набор, слитый с оверрайдами задания
 )
 
@@ -68,6 +69,7 @@ object QuestParser {
                     name = t.optString("name", "Задание ${i + 1}"),
                     text = t.optString("text", ""),
                     solution = t.optString("solution", "").takeIf { it.isNotEmpty() },
+                    master = t.optString("master", "").takeIf { it.isNotEmpty() },
                     audio = audio,
                 )
             )

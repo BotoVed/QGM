@@ -160,6 +160,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Отменить все отсчёты (смена сцены/экрана — чтобы не призраки). */
+    private var sceneMasterTab = false
+
+    private fun renderSceneInfoTabs() {
+        val general = findViewById<LinearLayout>(R.id.sceneGeneralBox)
+        val master = findViewById<TextView>(R.id.tvSceneMaster)
+        val bGen = findViewById<Button>(R.id.btnTabGeneral)
+        val bMst = findViewById<Button>(R.id.btnTabMaster)
+        if (sceneMasterTab) {
+            general.visibility = View.GONE
+            master.visibility = View.VISIBLE
+            bGen.background = getDrawable(R.drawable.bg_card_dark)
+            bGen.setTextColor(Color.parseColor("#6E7B88"))
+            bMst.background = getDrawable(R.drawable.bg_btn_amber)
+            bMst.setTextColor(Color.parseColor("#1A1408"))
+        } else {
+            general.visibility = View.VISIBLE
+            master.visibility = View.GONE
+            bGen.background = getDrawable(R.drawable.bg_btn_amber)
+            bGen.setTextColor(Color.parseColor("#1A1408"))
+            bMst.background = getDrawable(R.drawable.bg_card_dark)
+            bMst.setTextColor(Color.parseColor("#6E7B88"))
+        }
+    }
+
     private fun cancelAllPendings() {
         pendings.toList().forEach { cancelPending(it) }
     }
@@ -270,6 +294,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnRestart).setOnClickListener { restartQuest() }
 
         findViewById<Button>(R.id.btnSceneIntro).setOnClickListener { playIntro(findViewById(R.id.btnSceneIntro)) }
+        findViewById<Button>(R.id.btnTabGeneral).setOnClickListener { sceneMasterTab = false; renderSceneInfoTabs() }
+        findViewById<Button>(R.id.btnTabMaster).setOnClickListener { sceneMasterTab = true; renderSceneInfoTabs() }
         findViewById<Button>(R.id.btnDelay0).setOnClickListener { setDelayMode(0) }
         findViewById<Button>(R.id.btnDelay10).setOnClickListener { setDelayMode(10) }
         findViewById<Button>(R.id.btnDelay30).setOnClickListener { setDelayMode(30) }
@@ -1098,6 +1124,14 @@ class MainActivity : AppCompatActivity() {
         val sol = findViewById<TextView>(R.id.tvSceneSolution)
         sol.text = "🔑  ${task.solution ?: ""}"
         sol.visibility = if (task.solution != null) View.VISIBLE else View.GONE
+
+        // вкладки Общее/Мастеру — видны только если у задания есть инструкция мастеру
+        sceneMasterTab = false
+        val masterTv = findViewById<TextView>(R.id.tvSceneMaster)
+        masterTv.text = task.master ?: ""
+        findViewById<LinearLayout>(R.id.sceneInfoTabs).visibility =
+            if (task.master != null) View.VISIBLE else View.GONE
+        renderSceneInfoTabs()
 
         val intro = task.audio.intro
         findViewById<Button>(R.id.btnSceneIntro).visibility =

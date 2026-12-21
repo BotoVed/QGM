@@ -4,8 +4,14 @@
   "durationMin": 60,
   "players": "2–8",
   "prep": [
-    { "text": "Колонка подключена", "hint": "Bluetooth-аудиовыход выбран в настройках" },
-    { "text": "Пульт проверен", "hint": "BT-клавиатура: подсказки и стопы" }
+    {
+      "text": "Колонка подключена",
+      "hint": "Bluetooth-аудиовыход выбран в настройках"
+    },
+    {
+      "text": "Пульт проверен",
+      "hint": "BT-клавиатура: подсказки и стопы"
+    }
   ],
   "audio": {
     "bg": {
@@ -14,23 +20,59 @@
       "active": "audio/bg_active.ogg"
     },
     "hints": [
-      { "file": "audio/hint1.wav", "label": "Прислушайтесь к тишине" },
-      { "file": "audio/hint2.wav", "label": "Ищите отражения" },
-      { "file": "audio/hint3.wav", "label": "Вспомните числа" }
+      {
+        "file": "audio/hint1.wav",
+        "label": "Прислушайтесь к тишине"
+      },
+      {
+        "file": "audio/hint2.wav",
+        "label": "Ищите отражения"
+      },
+      {
+        "file": "audio/hint3.wav",
+        "label": "Вспомните числа"
+      }
     ],
     "stop": [
-      { "file": "audio/stop1.wav", "label": "Не туда" },
-      { "file": "audio/stop2.wav", "label": "Стоп, хватит" },
-      { "file": "audio/stop3.wav", "label": "Вернитесь к заданию" }
+      {
+        "file": "audio/stop1.wav",
+        "label": "Не туда"
+      },
+      {
+        "file": "audio/stop2.wav",
+        "label": "Стоп, хватит"
+      },
+      {
+        "file": "audio/stop3.wav",
+        "label": "Вернитесь к заданию"
+      }
     ],
-    "success": { "file": "audio/success.wav", "label": "Успех!" },
-    "fail": { "file": "audio/fail.wav", "label": "Не успех" },
+    "success": {
+      "file": "audio/success.wav",
+      "label": "Успех!"
+    },
+    "fail": {
+      "file": "audio/fail.wav",
+      "label": "Не успех"
+    },
     "misc": [
-      { "file": "audio/misc1.wav", "label": "Время идёт" },
-      { "file": "audio/misc2.wav", "label": "Вы не одни" },
-      { "file": "audio/misc3.wav", "label": "Пять минут" }
+      {
+        "file": "audio/misc1.wav",
+        "label": "Время идёт"
+      },
+      {
+        "file": "audio/misc2.wav",
+        "label": "Вы не одни"
+      },
+      {
+        "file": "audio/misc3.wav",
+        "label": "Пять минут"
+      }
     ],
-    "intro": { "file": "audio/intro.wav", "label": "Вступление" }
+    "intro": {
+      "file": "audio/intro.wav",
+      "label": "Вступление"
+    }
   },
   "tasks": [
     {
@@ -39,16 +81,32 @@
       "solution": "За зеркалом стоит радио-будильник — он ловит обрывок эфира и повторяет имя «Зоя».",
       "audio": {
         "bg": "tense",
-        "intro": { "file": "audio/t1_intro.wav", "label": "Вступление" },
+        "intro": {
+          "file": "audio/t1_intro.wav",
+          "label": "Вступление"
+        },
         "free": [
-          { "file": "audio/t1_free1.wav", "label": "Случайный шорох" }
+          {
+            "file": "audio/t1_free1.wav",
+            "label": "Случайный шорох"
+          }
         ],
         "hints": [
-          { "file": "audio/t1_h1.wav", "label": "Загляните за зеркало" },
-          { "file": "audio/t1_h2.wav", "label": "Шепчет электричество" },
-          { "file": "audio/t1_h3.wav", "label": "Радио-будильник" }
+          {
+            "file": "audio/t1_h1.wav",
+            "label": "Загляните за зеркало"
+          },
+          {
+            "file": "audio/t1_h2.wav",
+            "label": "Шепчет электричество"
+          },
+          {
+            "file": "audio/t1_h3.wav",
+            "label": "Радио-будильник"
+          }
         ]
-      }
+      },
+      "master": "Команда слушает и не спешит. Если молчат больше двух минут — намекните: «старая техника часто живая». Название имени ждите вслух; после верного ответа не подсказывайте про сейф."
     },
     {
       "name": "2. Ключ в библиотеке",
@@ -56,11 +114,21 @@
       "solution": "Ключ в книге «Волшебник Изумрудного города» — полый корешок, ключ с биркой «7-3-9».",
       "audio": {
         "hints": [
-          { "file": "audio/t2_h1.wav", "label": "Книга с двойным дном" },
-          { "file": "audio/t2_h2.wav", "label": "Полый корешок" },
-          { "file": "audio/t2_h3.wav", "label": "Волшебник Изумрудного города" }
+          {
+            "file": "audio/t2_h1.wav",
+            "label": "Книга с двойным дном"
+          },
+          {
+            "file": "audio/t2_h2.wav",
+            "label": "Полый корешок"
+          },
+          {
+            "file": "audio/t2_h3.wav",
+            "label": "Волшебник Изумрудного города"
+          }
         ]
-      }
+      },
+      "master": "Следите, чтобы не разбирали полку целиком — книга с ключом одна, на полке с классикой. Ключ отдавайте команде в руки, бирку не снимайте."
     },
     {
       "name": "3. Финал: сейф",
@@ -68,11 +136,21 @@
       "solution": "Код 7-3-9 (цифра с витража + с бирки ключа). Ручку повернуть вниз и вправо.",
       "audio": {
         "hints": [
-          { "file": "audio/t3_h1.wav", "label": "Три цифры из прошлого" },
-          { "file": "audio/t3_h2.wav", "label": "Семь, три, девять" },
-          { "file": "audio/t3_h3.wav", "label": "Ручка вниз и вправо" }
+          {
+            "file": "audio/t3_h1.wav",
+            "label": "Три цифры из прошлого"
+          },
+          {
+            "file": "audio/t3_h2.wav",
+            "label": "Семь, три, девять"
+          },
+          {
+            "file": "audio/t3_h3.wav",
+            "label": "Ручка вниз и вправо"
+          }
         ]
-      }
+      },
+      "master": "Перед поворотом ручки попросите команду отойти на шаг. После открытия сейфа — реплика успеха, и завершайте квест торжественной речью."
     }
   ]
 }
