@@ -4,19 +4,25 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
+import android.util.Log
+import java.util.concurrent.Executors
 
 /**
  * Звуковой движок квеста.
  * - Один плеер для фона (зациклен, играет, пока не сменён/не остановлен).
- * - Реплики (подсказки, стоп-фразы, успех/неуспех, прочие) поверх фона:
- *   каждая запускает собственный плеер; предыдущая реплика при этом прерывается.
+ * - Реплики поверх фона: каждая — свой плеер; предыдущая реплика прерывается.
+ * Вся работа с MediaPlayer (prepare/release — потенциально блокирующие) уходит
+ * в фоновый однопоточный исполнитель, чтобы не замораживать UI-поток.
  */
 class SoundEngine(private val appContext: Context) {
 
-    private var bgPlayer: MediaPlayer? = null
-    private var bgKey: String? = null          // какой файл сейчас на фоне
-    private val fxPlayers = ArrayList<MediaPlayer>()
-    private var bgVolume = 0.8f
+    private val executor = Executors.newSingleThreadExecutor()
+
+    @Volatile private var bgKey: String? = null
+    @Volatile private var bgPlaying = false
+    @Volatile private var bgVolume = 0.8f
+    private var bgPlayer: MediaPlayer? = null          // трогаем только на executor
+    private val fxPlayers = ArrayList<MediaPlayer>()   // только на executor
 
     /** Предпочитаемые устройства вывода: фон и реплики могут идти в разные. */
     @Volatile var bgRoute: android.media.AudioDeviceInfo? = null
@@ -24,91 +30,112 @@ class SoundEngine(private val appContext: Context) {
 
     /** Перенаправить уже играющие плееры (при смене настроек или появлении/пропаже устройства). */
     fun reroute() {
-        bgPlayer?.let { runCatching { it.preferredDevice = bgRoute } }
-        synchronized(fxPlayers) {
+        executor.execute {
+            bgPlayer?.let { runCatching { it.preferredDevice = bgRoute } }
             for (p in fxPlayers) runCatching { p.preferredDevice = fxRoute }
         }
     }
 
     /** Включить/переключить фон. Повторный вызов с тем же файлом — ничего не делает. */
     fun playBg(file: String, uri: Uri) {
-        if (bgKey == file && bgPlayer?.isPlaying == true) return
-        stopBg()
-        val p = MediaPlayer()
-        try {
-            p.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            p.setDataSource(appContext, uri)
-            p.isLooping = true
-            p.setVolume(bgVolume, bgVolume)
-            bgRoute?.let { runCatching { p.preferredDevice = it } }
-            p.prepare()
-            p.start()
-            bgPlayer = p
-            bgKey = file
-        } catch (e: Exception) {
-            p.release()
-            bgKey = null
+        if (bgKey == file && bgPlaying) return
+        bgKey = file
+        executor.execute {
+            stopBgInternal()
+            if (bgKey != file) return@execute   // пока готовили, выбрали другой фон
+            val p = MediaPlayer()
+            try {
+                p.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                p.setDataSource(appContext, uri)
+                p.isLooping = true
+                p.setVolume(bgVolume, bgVolume)
+                bgRoute?.let { runCatching { p.preferredDevice = it } }
+                val t0 = System.currentTimeMillis()
+                p.prepare()
+                val ms = System.currentTimeMillis() - t0
+                if (ms > 300) Log.w("QGM", "bg prepare took ${ms}ms")
+                p.start()
+                bgPlayer = p
+                bgPlaying = true
+            } catch (e: Exception) {
+                runCatching { p.release() }
+                if (bgKey == file) { bgKey = null; bgPlaying = false }
+            }
         }
     }
 
     fun stopBg() {
+        bgKey = null
+        bgPlaying = false
+        executor.execute { stopBgInternal() }
+    }
+
+    private fun stopBgInternal() {
         bgPlayer?.let { p ->
             runCatching { if (p.isPlaying) p.stop() }
-            p.release()
+            runCatching { p.release() }
         }
         bgPlayer = null
-        bgKey = null
     }
 
     val isBgPlaying: Boolean
-        get() = bgPlayer?.isPlaying == true
+        get() = bgPlaying
 
     val currentBgFile: String?
         get() = bgKey
 
     /** Реплика поверх фона. Прерывает предыдущую реплику. */
-    fun playFx(uri: Uri): Boolean = try {
-        stopFx()
-        val p = MediaPlayer()
-        p.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
-        p.setDataSource(appContext, uri)
-        fxRoute?.let { runCatching { p.preferredDevice = it } }
-        p.prepare()
-        p.start()
-        p.setOnCompletionListener {
-            runCatching { p.release() }
-            synchronized(fxPlayers) { fxPlayers.remove(p) }
+    fun playFx(uri: Uri): Boolean {
+        executor.execute {
+            stopFxInternal()
+            val p = MediaPlayer()
+            try {
+                p.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                p.setDataSource(appContext, uri)
+                fxRoute?.let { runCatching { p.preferredDevice = it } }
+                val t0 = System.currentTimeMillis()
+                p.prepare()
+                val ms = System.currentTimeMillis() - t0
+                if (ms > 300) Log.w("QGM", "fx prepare took ${ms}ms")
+                p.start()
+                p.setOnCompletionListener {
+                    runCatching { p.release() }
+                    fxPlayers.remove(p)
+                }
+                fxPlayers.add(p)
+            } catch (e: Exception) {
+                runCatching { p.release() }
+            }
         }
-        synchronized(fxPlayers) { fxPlayers.add(p) }
-        true
-    } catch (e: Exception) {
-        false
+        return true
     }
 
     /** Остановить все реплики (не трогая фон). */
     fun stopFx() {
-        synchronized(fxPlayers) {
-            for (p in fxPlayers) {
-                runCatching { if (p.isPlaying) p.stop() }
-                runCatching { p.release() }
-            }
-            fxPlayers.clear()
+        executor.execute { stopFxInternal() }
+    }
+
+    private fun stopFxInternal() {
+        for (p in fxPlayers) {
+            runCatching { if (p.isPlaying) p.stop() }
+            runCatching { p.release() }
         }
+        fxPlayers.clear()
     }
 
     fun setBgVolume(vol: Float) {
         bgVolume = vol
-        bgPlayer?.setVolume(vol, vol)
+        executor.execute { bgPlayer?.setVolume(vol, vol) }
     }
 
     /** Полная остановка всего звука. */

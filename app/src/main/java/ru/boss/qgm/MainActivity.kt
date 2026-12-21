@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -59,9 +60,34 @@ class MainActivity : AppCompatActivity() {
     private var lastPlayed: String = "—"
     private var lastIsBg = false
 
+    /** Декодирование обложек в фоне (openInputStream+decode на UI-потоке давали залипания экрана). */
+    private val coverExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun loadCoverAsync(uri: Uri?, into: ImageView, fallback: TextView) {
+        if (uri == null) return
+        val tag = uri.toString()
+        into.tag = tag
+        coverExecutor.execute {
+            val bmp = try {
+                contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            } catch (e: Exception) { null }
+            runOnUiThread {
+                if (bmp != null && into.tag == tag) {
+                    into.setImageBitmap(bmp)
+                    into.visibility = View.VISIBLE
+                    fallback.visibility = View.GONE
+                }
+            }
+        }
+    }
+
     private val uiHandler = Handler(Looper.getMainLooper())
+    private var lastTickAt = 0L
     private val tickRunnable = object : Runnable {
         override fun run() {
+            val now = System.currentTimeMillis()
+            val gap = if (lastTickAt == 0L) 0 else now - lastTickAt
+            lastTickAt = now
+            if (gap > 3000) Log.w("QGM", "UI froze for ${gap}ms — touch dead until resume?")
             renderTimer()
             uiHandler.postDelayed(this, 500)
         }
@@ -519,23 +545,10 @@ class MainActivity : AppCompatActivity() {
         fallback.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         fallback.setTextColor(Color.parseColor("#8A6F3A"))
 
-        var loaded = false
-        if (coverUri != null) {
-            val uri = coverUri
-            if (uri != null) {
-                try {
-                    contentResolver.openInputStream(uri)?.use { ins ->
-                        val bmp = BitmapFactory.decodeStream(ins)
-                        if (bmp != null) {
-                            img.setImageBitmap(bmp)
-                            loaded = true
-                        }
-                    }
-                } catch (e: Exception) { }
-            }
-        }
         frame.addView(fallback)
-        if (loaded) frame.addView(img)
+        img.visibility = View.GONE
+        frame.addView(img)
+        loadCoverAsync(coverUri, img, fallback)
 
         val lbl = TextView(this)
         lbl.text = "  $title"
@@ -561,23 +574,9 @@ class MainActivity : AppCompatActivity() {
         fb.textSize = 96f
         fb.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         fb.setTextColor(Color.parseColor("#8A6F3A"))
-        var loaded = false
-        if (cover != null) {
-            val uri = store.resolveForDoc(dir, cover)
-            if (uri != null) {
-                try {
-                    contentResolver.openInputStream(uri)?.use { ins ->
-                        val bmp = BitmapFactory.decodeStream(ins)
-                        if (bmp != null) {
-                            img.setImageBitmap(bmp)
-                            loaded = true
-                        }
-                    }
-                } catch (e: Exception) { }
-            }
-        }
-        img.visibility = if (loaded) View.VISIBLE else View.GONE
-        fb.visibility = if (loaded) View.GONE else View.VISIBLE
+        img.visibility = View.GONE
+        fb.visibility = View.VISIBLE
+        loadCoverAsync(store.resolveForDoc(dir, cover), img, fb)
 
         val metaRow = findViewById<LinearLayout>(R.id.rowModalMeta)
         metaRow.removeAllViews()
@@ -615,55 +614,67 @@ class MainActivity : AppCompatActivity() {
         return c
     }
 
-    /** Распаковать zip в новую подпапку корня; подпапка = имя zip. */
+    /** Распаковать zip в новую подпапку корня; подпапка = имя zip. Распаковка — в фоне (UI-поток не занимаем). */
     private fun importZip(zipUri: Uri) {
         val root = rootDoc
         if (root == null) {
             Toast.makeText(this, "Сначала выберите папку для квестов", Toast.LENGTH_LONG).show()
             return
         }
-        try {
-            val zipName = queryDisplayName(zipUri) ?: "quest.zip"
-            val base = zipName.removeSuffix(".zip").removeSuffix(".ZIP").ifBlank { "quest" }
-            var dirName = base
-            var n = 2
-            while (root.findDir(dirName) != null) dirName = "$base ($n)"; n++
-            val target = root.createDirectory(dirName)
-                ?: throw IllegalStateException("Не удалось создать подпапку $dirName")
-
-            val stream: InputStream = contentResolver.openInputStream(zipUri)
-                ?: throw IllegalStateException("Не удалось открыть zip")
-            var count = 0
-            stream.use { input ->
-                ZipInputStream(input).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        if (entry.isDirectory) {
-                            zip.closeEntry(); continue
-                        }
-                        val rel = sanitizeZipPath(entry.name)
-                        if (rel.isEmpty()) { zip.closeEntry(); continue }
-                        var dir = target
-                        val parts = rel.split("/").dropLast(1)
-                        for (p in parts) {
-                            dir = dir.findDir(p) ?: dir.createDirectory(p) ?: break
-                        }
-                        val fileName = rel.substringAfterLast("/")
-                        val mime = mimeFor(fileName)
-                        dir.createFile(mime, fileName)?.let {
-                            contentResolver.openOutputStream(it.uri)?.use { out -> zip.copyTo(out) }
-                            count++
-                        }
-                        zip.closeEntry()
-                    }
+        coverExecutor.execute {
+            try {
+                val count = unzipTo(coverRoot = root, zipUri = zipUri)
+                runOnUiThread {
+                    Toast.makeText(this, "Импортировано файлов: $count", Toast.LENGTH_SHORT).show()
+                    renderPicker()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
-            Toast.makeText(this, "Импортировано файлов: $count", Toast.LENGTH_SHORT).show()
-            renderPicker()
-            if (target.findFile("quest.json") != null) loadQuest(target)
-        } catch (e: Exception) {
-            Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun unzipTo(coverRoot: DocumentFile, zipUri: Uri): Int {
+        val zipName = queryDisplayName(zipUri) ?: "quest.zip"
+        val base = zipName.removeSuffix(".zip").removeSuffix(".ZIP").ifBlank { "quest" }
+        var dirName = base
+        var n = 2
+        while (coverRoot.findDir(dirName) != null) { dirName = "$base ($n)"; n++ }
+        val target = coverRoot.createDirectory(dirName)
+            ?: throw IllegalStateException("Не удалось создать подпапку $dirName")
+        var count = 0
+        val stream: InputStream = contentResolver.openInputStream(zipUri)
+            ?: throw IllegalStateException("Не удалось открыть zip")
+        stream.use { input ->
+            ZipInputStream(input).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.isDirectory) {
+                        zip.closeEntry(); continue
+                    }
+                    val rel = sanitizeZipPath(entry.name)
+                    if (rel.isEmpty()) { zip.closeEntry(); continue }
+                    var dir = target
+                    val parts = rel.split("/").dropLast(1)
+                    for (p in parts) {
+                        dir = dir.findDir(p) ?: dir.createDirectory(p) ?: break
+                    }
+                    val fileName = rel.substringAfterLast("/")
+                    val mime = mimeFor(fileName)
+                    dir.createFile(mime, fileName)?.let {
+                        contentResolver.openOutputStream(it.uri)?.use { out -> zip.copyTo(out) }
+                        count++
+                    }
+                    zip.closeEntry()
+                }
+            }
+        }
+        if (target.findFile("quest.json") != null) {
+            runOnUiThread { loadQuest(target) }
+        }
+        return count
     }
 
     /** Защита от zip-slip: убираем абсолютные пути и «..». */
@@ -702,24 +713,9 @@ class MainActivity : AppCompatActivity() {
         val img = findViewById<ImageView>(R.id.ivInfoPoster)
         val fb = findViewById<TextView>(R.id.tvInfoPosterFallback)
         fb.text = (quest?.title ?: "").trim().take(1).uppercase().ifEmpty { "◆" }
-        var loaded = false
-        val cover = q.cover
-        if (cover != null) {
-            val uri = store.resolve(cover)
-            if (uri != null) {
-                try {
-                    contentResolver.openInputStream(uri)?.use { ins ->
-                        val bmp = BitmapFactory.decodeStream(ins)
-                        if (bmp != null) {
-                            img.setImageBitmap(bmp)
-                            loaded = true
-                        }
-                    }
-                } catch (e: Exception) { }
-            }
-        }
-        img.visibility = if (loaded) View.VISIBLE else View.GONE
-        fb.visibility = if (loaded) View.GONE else View.VISIBLE
+        img.visibility = View.GONE
+        fb.visibility = View.VISIBLE
+        loadCoverAsync(q.cover?.let { store.resolve(it) }, img, fb)
 
         findViewById<TextView>(R.id.tvInfoTitle).text = q.title
         findViewById<TextView>(R.id.tvInfoDesc).text = q.description ?: "Описание не задано."
