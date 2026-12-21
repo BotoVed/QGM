@@ -88,12 +88,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun setDelayMode(sec: Int) {
         delaySeconds = sec
-        if (sec > 0 && paused && questStarted && !stopped) {
-            // выбор цифры снова запускает отсчёт времени
-            paused = false
-            startAt = System.currentTimeMillis()
-            renderTimerState()
-        }
         renderDelaySelector()
     }
 
@@ -119,16 +113,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** ■ — остановить все таймеры отсчёта и поставить квест-таймер на паузу. */
+    /** ■ — остановить все отсчёты до реплики (общий таймер не трогаем — им управляют верхние кнопки). */
     private fun delayStopAll() {
         val toCancel = pendings.toList()
         toCancel.forEach { cancelPending(it) }
-        if (questStarted && !stopped && !paused) {
-            elapsedBase += System.currentTimeMillis() - startAt
-            paused = true
-            renderTimerState()
-        }
-        Toast.makeText(this, "Отсчёты остановлены, таймер на паузе", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Отсчёты остановлены", Toast.LENGTH_SHORT).show()
     }
 
     private fun schedulePending(ref: AudioRef, src: View?) {
