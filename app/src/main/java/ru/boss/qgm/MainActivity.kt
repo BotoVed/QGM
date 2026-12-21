@@ -60,6 +60,121 @@ class MainActivity : AppCompatActivity() {
     private var lastPlayed: String = "—"
     private var lastIsBg = false
 
+    // ---------- Отложенное воспроизведение ----------
+    // Режим задержки: 0 (сразу), 10, 30 сек. ■ — отменить все отсчёты и поставить квест-таймер на паузу.
+    // Задержка применяется ко всему, КРОМЕ фонов и блокеров (остановок).
+    private var delaySeconds = 0
+
+    private class Pending(
+        val ref: AudioRef,
+        val src: View?,
+        var remain: Int,
+        val baseText: String?
+    ) {
+        var cancelled = false
+    }
+
+    private val pendings = mutableListOf<Pending>()
+
+    private fun pendingFor(ref: AudioRef, src: View?): Pending? {
+        return if (src != null) pendings.firstOrNull { it.src === src }
+        else pendings.firstOrNull { it.ref.file == ref.file && it.src == null }
+    }
+
+    private fun isBlocker(ref: AudioRef): Boolean {
+        val task = quest?.tasks?.firstOrNull { it.id == currentTaskId } ?: return false
+        return task.audio.stop.any { it.file == ref.file }
+    }
+
+    private fun setDelayMode(sec: Int) {
+        delaySeconds = sec
+        if (sec > 0 && paused && questStarted && !stopped) {
+            // выбор цифры снова запускает отсчёт времени
+            paused = false
+            startAt = System.currentTimeMillis()
+            renderTimerState()
+        }
+        renderDelaySelector()
+    }
+
+    private fun renderDelaySelector() {
+        val dp = resources.displayMetrics.density
+        val map = mapOf(
+            R.id.btnDelay0 to 0,
+            R.id.btnDelay10 to 10,
+            R.id.btnDelay30 to 30,
+        )
+        for ((id, sec) in map) {
+            val b = findViewById<Button>(id)
+            val sel = delaySeconds == sec
+            val bg = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 10 * dp
+                setColor(Color.parseColor(if (sel) "#3A3320" else "#1F262C"))
+                setStroke((if (sel) 2 else 1) * dp.toInt(),
+                    Color.parseColor(if (sel) "#EED9A8" else "#3A4550"))
+            }
+            b.background = bg
+            b.setTextColor(Color.parseColor(if (sel) "#EED9A8" else "#6E7B88"))
+        }
+    }
+
+    /** ■ — остановить все таймеры отсчёта и поставить квест-таймер на паузу. */
+    private fun delayStopAll() {
+        val toCancel = pendings.toList()
+        toCancel.forEach { cancelPending(it) }
+        if (questStarted && !stopped && !paused) {
+            elapsedBase += System.currentTimeMillis() - startAt
+            paused = true
+            renderTimerState()
+        }
+        Toast.makeText(this, "Отсчёты остановлены, таймер на паузе", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun schedulePending(ref: AudioRef, src: View?) {
+        val p = Pending(ref, src, delaySeconds, (src as? Button)?.text?.toString())
+        pendings.add(p)
+        renderPendingText(p)
+        val r = object : Runnable {
+            override fun run() {
+                if (p.cancelled || pendings.none { it === p }) return
+                p.remain--
+                if (p.remain <= 0) {
+                    pendings.remove(p)
+                    restorePendingText(p)
+                    playNow(p.ref)
+                } else {
+                    renderPendingText(p)
+                    uiHandler.postDelayed(this, 1000)
+                }
+            }
+        }
+        uiHandler.postDelayed(r, 1000)
+    }
+
+    private fun renderPendingText(p: Pending) {
+        val b = p.src as? Button ?: return
+        val base = p.baseText ?: return
+        val nl = base.indexOf('\n')
+        b.text = (if (nl > 0) base.substring(0, nl) else base) + " · ${p.remain}с"
+    }
+
+    private fun restorePendingText(p: Pending) {
+        val b = p.src as? Button ?: return
+        p.baseText?.let { b.text = it }
+    }
+
+    private fun cancelPending(p: Pending) {
+        p.cancelled = true
+        pendings.remove(p)
+        restorePendingText(p)
+    }
+
+    /** Отменить все отсчёты (смена сцены/экрана — чтобы не призраки). */
+    private fun cancelAllPendings() {
+        pendings.toList().forEach { cancelPending(it) }
+    }
+
     /** Декодирование обложек в фоне (openInputStream+decode на UI-потоке давали залипания экрана). */
     private val coverExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private fun loadCoverAsync(uri: Uri?, into: ImageView, fallback: TextView) {
@@ -165,7 +280,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnStop).setOnClickListener { stopQuest() }
         findViewById<Button>(R.id.btnRestart).setOnClickListener { restartQuest() }
 
-        findViewById<Button>(R.id.btnSceneIntro).setOnClickListener { playIntro() }
+        findViewById<Button>(R.id.btnSceneIntro).setOnClickListener { playIntro(findViewById(R.id.btnSceneIntro)) }
+        findViewById<Button>(R.id.btnDelay0).setOnClickListener { setDelayMode(0) }
+        findViewById<Button>(R.id.btnDelay10).setOnClickListener { setDelayMode(10) }
+        findViewById<Button>(R.id.btnDelay30).setOnClickListener { setDelayMode(30) }
+        findViewById<Button>(R.id.btnDelayStop).setOnClickListener { delayStopAll() }
         findViewById<Button>(R.id.btnSceneOk).setOnClickListener { onSceneResult(success = true) }
         findViewById<Button>(R.id.btnSceneFail).setOnClickListener { onSceneResult(success = false) }
         findViewById<Button>(R.id.btnSceneBack).setOnClickListener { showTab("scenes") }
@@ -228,7 +347,7 @@ class MainActivity : AppCompatActivity() {
             KeyMapStore.FAIL -> audio.fail
             else -> null
         } ?: return
-        playFx(ref)
+        playFx(ref, null)
     }
 
     private fun renderKeys() {
@@ -910,7 +1029,7 @@ class MainActivity : AppCompatActivity() {
         val q = quest ?: return
         for ((i, ref) in q.audio.misc.withIndex()) {
             val b = quickReplyButton("${i + 1}", ref.label)
-            b.setOnClickListener { playFx(ref) }
+            b.setOnClickListener { playFx(ref, b) }
             container.addView(b, linearParams())
         }
     }
@@ -956,6 +1075,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderScene(task: Task?) {
+        cancelAllPendings()
+        renderDelaySelector()
         val q = quest
         if (task == null || q == null) {
             findViewById<TextView>(R.id.tvSceneTitle).text = "Сцена"
@@ -998,7 +1119,7 @@ class MainActivity : AppCompatActivity() {
         freeContainer.removeAllViews()
         for ((i, ref) in task.audio.free.withIndex()) {
             val b = quickReplyButton("${i + 1}", ref.label)
-            b.setOnClickListener { playFx(ref) }
+            b.setOnClickListener { playFx(ref, b) }
             freeContainer.addView(b, linearParams())
         }
 
@@ -1011,7 +1132,7 @@ class MainActivity : AppCompatActivity() {
         stopsCol.addView(colHeader("Остановки"))
         task.audio.stop.forEachIndexed { i, ref ->
             val b = pictButton("${i + 1}", "✋")
-            b.setOnClickListener { playFx(ref) }
+            b.setOnClickListener { playFx(ref, b) }
             stopsCol.addView(b, pictParams())
         }
 
@@ -1025,7 +1146,7 @@ class MainActivity : AppCompatActivity() {
             b.setTextColor(Color.parseColor("#D7DEE5"))
             val dp = resources.displayMetrics.density
             b.setPadding((10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt(), (10 * dp).toInt())
-            b.setOnClickListener { playFx(ref) }
+            b.setOnClickListener { playFx(ref, b) }
             b.layoutParams = linearParams()
             hintsCol.addView(b)
         }
@@ -1054,10 +1175,10 @@ class MainActivity : AppCompatActivity() {
         bgCol.addView(stopBg)
     }
 
-    private fun playIntro() {
+    private fun playIntro(src: View? = null) {
         val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: return
         val ref = audio.intro ?: return
-        playFx(ref)
+        playFx(ref, src)
     }
 
     private fun colHeader(text: String): TextView {
@@ -1109,7 +1230,7 @@ class MainActivity : AppCompatActivity() {
         val q = quest ?: return
         val task = q.tasks.firstOrNull { it.id == currentTaskId } ?: return
         val ref = if (success) task.audio.success else task.audio.fail
-        if (ref != null) playFx(ref)
+        if (ref != null) playFx(ref, null)
         if (success) {
             done.add(task.id)
             saveProgress()
@@ -1154,7 +1275,17 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Звук ----------
 
-    private fun playFx(ref: AudioRef): Boolean {
+    private fun playFx(ref: AudioRef, src: View? = null): Boolean {
+        if (delaySeconds > 0 && !isBlocker(ref)) {
+            // повторный тап по той же кнопке (или повтор той же реплики с пульта) = играть сразу
+            pendingFor(ref, src)?.let { cancelPending(it); return playNow(ref) }
+            schedulePending(ref, src)
+            return true
+        }
+        return playNow(ref)
+    }
+
+    private fun playNow(ref: AudioRef): Boolean {
         val uri = store.resolve(ref.file) ?: return false
         lastPlayed = ref.label
         lastIsBg = false
