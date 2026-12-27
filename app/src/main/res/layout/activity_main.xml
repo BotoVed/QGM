@@ -739,7 +739,7 @@
                             <LinearLayout
                                 android:id="@+id/replyArea"
                                 android:layout_width="match_parent"
-                                android:layout_height="196dp"
+                                android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:orientation="vertical" />
 
@@ -773,6 +773,8 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:lineSpacingExtra="3dp"
+                                    android:maxHeight="150dp"
+                                    android:scrollbars="vertical"
                                     android:text="Нажмите реплику — здесь появится её текст. Повторное нажатие — воспроизведение."
                                     android:textColor="#9FABB8"
                                     android:textSize="13.5sp" />

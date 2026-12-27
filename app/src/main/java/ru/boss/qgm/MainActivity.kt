@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.method.ScrollingMovementMethod
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -339,6 +340,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnDashBgStop).setOnClickListener {
             engine.stopBg(); bgStopped = true; renderDash(); renderReplyArea()
         }
+
+        // длинный текст реплики скроллится внутри поля
+        findViewById<TextView>(R.id.tvReplyBody).movementMethod = ScrollingMovementMethod()
 
         // громкость фона в шапке
         val sbBg = findViewById<SeekBar>(R.id.sbBgVolume)
@@ -1561,6 +1565,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showReplyText(text: String, playing: Boolean) {
+        val body = findViewById<TextView>(R.id.tvReplyBody)
+        body.text = text
+        body.scrollTo(0, 0)   // новый текст всегда сверху
         findViewById<TextView>(R.id.tvReplyCaption).text =
             if (playing) "ТЕКСТ РЕПЛИКИ · ИГРАЕТ" else "ТЕКСТ РЕПЛИКИ"
         findViewById<TextView>(R.id.tvReplyBody).text = text
