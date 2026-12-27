@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Сохранение прогресса: какие задания выполнены.
+ * Сохранение прогресса: какие задания выполнены + время по сценам (мс).
  * Ключ — uri выбранной папки, чтобы разные квесты не путались.
  */
 class ProgressStore(context: Context) {
@@ -21,10 +21,23 @@ class ProgressStore(context: Context) {
         return out
     }
 
-    fun save(folderUri: String, done: Set<String>) {
+    /** Время по сценам: taskId -> миллисекунды (сумма всех заходов в сцену). */
+    fun loadSceneTimes(folderUri: String): MutableMap<String, Long> {
+        val s = prefs.getString(folderUri, null) ?: return HashMap()
+        val obj = JSONObject(s).optJSONObject("times") ?: return HashMap()
+        val out = HashMap<String, Long>()
+        for (key in obj.keys()) out[key] = obj.optLong(key, 0L)
+        return out
+    }
+
+    fun save(folderUri: String, done: Set<String>, sceneTimes: Map<String, Long>) {
         val arr = JSONArray()
         done.forEach { arr.put(it) }
-        prefs.edit().putString(folderUri, JSONObject().put("done", arr).toString()).apply()
+        val times = JSONObject()
+        sceneTimes.forEach { (k, v) -> times.put(k, v) }
+        prefs.edit()
+            .putString(folderUri, JSONObject().put("done", arr).put("times", times).toString())
+            .apply()
     }
 
     /** Убрать сохранённый прогресс конкретного квеста (после удаления папки). */

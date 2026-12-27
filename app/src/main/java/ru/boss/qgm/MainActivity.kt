@@ -50,6 +50,12 @@ class MainActivity : AppCompatActivity() {
     private var done: MutableSet<String> = HashSet()
     private var currentTaskId: String? = null
 
+    /** Время по сценам (мс, накопленно по всем заходам). Текущая сцена — копится в sceneStartWall. */
+    private var sceneTimes: MutableMap<String, Long> = HashMap()
+
+    /** wall-clock старта текущей сцены; 0 — вне сцены. */
+    private var sceneStartWall = 0L
+
     /** Uri активной папки квеста (ключ прогресса). */
     private var activeQuestUri: String? = null
 
@@ -207,6 +213,7 @@ class MainActivity : AppCompatActivity() {
             lastTickAt = now
             if (gap > 3000) Log.w("QGM", "UI froze for ${gap}ms — touch dead until resume?")
             renderTimer()
+            if (tabViews["info"]?.visibility == View.VISIBLE) updateStatsLive()
             uiHandler.postDelayed(this, 500)
         }
     }
@@ -617,6 +624,8 @@ class MainActivity : AppCompatActivity() {
         startAt = System.currentTimeMillis()
         currentTaskId = null
         done.clear()
+        sceneTimes.clear()
+        sceneStartWall = 0L
         saveProgress()
         engine.stopAll()
         lastPlayed = "—"
@@ -704,6 +713,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         done = progress.loadDone(activeQuestUri ?: "")
+        sceneTimes = progress.loadSceneTimes(activeQuestUri ?: "")
+        sceneStartWall = 0L
         currentTaskId = null
         questStarted = false
         paused = false
@@ -968,6 +979,8 @@ class MainActivity : AppCompatActivity() {
             paused = false
             stopped = false
             done.clear()
+            sceneTimes = HashMap()
+            sceneStartWall = 0L
             showScreen(screenPicker)
         }
         Toast.makeText(this, "Квест удалён", Toast.LENGTH_SHORT).show()
@@ -1193,6 +1206,8 @@ class MainActivity : AppCompatActivity() {
             prepList.addView(row)
         }
         updateStartEnabled(checks)
+        renderStatsCard()
+        updateStatsLive()
     }
 
     /** Чеклист — только для информации, старт не блокирует. */
@@ -1209,9 +1224,190 @@ class MainActivity : AppCompatActivity() {
         btn.visibility = if (questStarted && !stopped) View.GONE else View.VISIBLE
     }
 
+    // ---------- СТАТИСТИКА (вкладка «Инфо») ----------
+
+    private fun statsChart() = findViewById<StatsChartView>(R.id.statsChart)
+
+    /** Время сцены с учётом текущей (незавершённой) — живое накопление. */
+    private fun sceneTimeOf(taskId: String, isCurrent: Boolean): Long {
+        val base = sceneTimes[taskId] ?: 0L
+        return if (isCurrent && sceneStartWall > 0L) base + (System.currentTimeMillis() - sceneStartWall) else base
+    }
+
+    private fun statsTotalMs(): Long {
+        val q = quest ?: return 0L
+        val curId = currentTaskId
+        return q.tasks.sortedBy { it.num }
+            .sumOf { sceneTimeOf(it.id, it.id == curId) }
+    }
+
+    private fun fmtStatsTotal(ms: Long): String {
+        val s = ms / 1000
+        val h = s / 3600
+        return if (h > 0) "%d:%02d:%02d".format(h, (s / 60) % 60, s % 60)
+        else "%d:%02d".format(s / 60, s % 60)
+    }
+
+    /** Карточка «СТАТИСТИКА»: стили кнопок + обработчики (идемпотентно). */
+    private fun renderStatsCard() {
+        val csv = findViewById<Button>(R.id.btnStatsCsv)
+        val share = findViewById<Button>(R.id.btnStatsShare)
+        val restart = findViewById<Button>(R.id.btnStatsRestart)
+        csv.background = roundBg(GOLD_SOFT, GOLD_LINE, 1.5f, 10f)
+        share.background = roundBg(TILE, LINE, 1f, 10f)
+        restart.background = roundBg(RED_SOFT, RED_LINE, 1.5f, 10f)
+        csv.setOnClickListener { exportStatsCsv() }
+        share.setOnClickListener { shareStats() }
+        restart.setOnClickListener { confirmStatsRestart() }
+    }
+
+    /** Живое обновление графика и суммарного времени (из renderInfo и тика 500мс). */
+    private fun updateStatsLive() {
+        val q = quest ?: return
+        val curId = currentTaskId
+        val ordered = q.tasks.sortedBy { it.num }
+        val labels = ordered.map { "%02d".format(it.num) }
+        val times = ordered.map { sceneTimeOf(it.id, it.id == curId) }
+        // статусы: 0 — пройдена, 1 — текущая, 2 — не начата
+        val states = ordered.map { when {
+            it.id in done -> 0
+            it.id == curId -> 1
+            else -> 2
+        } }
+        statsChart().update(labels, times, states)
+        findViewById<TextView>(R.id.tvStatsTotal).text = fmtStatsTotal(statsTotalMs())
+    }
+
+    /** CSV-содержимое статистики: шапка из 3 строк + строка на сцену. */
+    private fun buildStatsCsv(): String {
+        val q = quest ?: return ""
+        val curId = currentTaskId
+        val sb = StringBuilder()
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+            .format(java.util.Date())
+        val totalSec = statsTotalMs() / 1000
+        sb.append("#Квест;").append(q.title).append('\r').append('\n')
+        sb.append("#Дата;").append(date).append('\r').append('\n')
+        sb.append("#Всего секунд;").append(totalSec).append('\r').append('\n')
+        sb.append("сцена;секунды;статус").append('\r').append('\n')
+        for (t in q.tasks.sortedBy { it.num }) {
+            val sec = sceneTimeOf(t.id, t.id == curId) / 1000
+            val status = when {
+                t.id in done -> "пройдена"
+                t.id == curId -> "в процессе"
+                else -> "не начата"
+            }
+            sb.append("%02d".format(t.num)).append(';')
+                .append(sec).append(';')
+                .append(status).append('\r').append('\n')
+        }
+        return sb.toString()
+    }
+
+    /** Имя файла: буквы/цифры сохраняем, остальное — '-'. */
+    private fun statsFileName(title: String): String {
+        val sanitized = title.map { if (it.isLetterOrDigit()) it else '-' }
+            .joinToString("").trim('-').ifEmpty { "quest" }
+        val ts = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+        return "${sanitized}-stats-$ts.csv"
+    }
+
+    private fun exportStatsCsv() {
+        val q = quest ?: return
+        val content = buildStatsCsv()
+        val name = statsFileName(q.title)
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/csv")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, "Download/QGM")
+                }
+                val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri == null) {
+                    Toast.makeText(this, "Не удалось сохранить", Toast.LENGTH_SHORT).show()
+                    return
+                }
+                contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                Toast.makeText(this, "Сохранено: Download/QGM/$name", Toast.LENGTH_LONG).show()
+            } else {
+                val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS)
+                val f = java.io.File(dir, name)
+                f.writeText(content, Charsets.UTF_8)
+                Toast.makeText(this, "Сохранено: ${f.absolutePath}", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            Log.w("QGM", "csv export failed: ${e.message}")
+            Toast.makeText(this, "Не удалось сохранить", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun shareStats() {
+        val q = quest ?: return
+        try {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Статистика прохождения — ${q.title}")
+                putExtra(Intent.EXTRA_TEXT, buildStatsCsv())
+            }
+            startActivity(Intent.createChooser(intent, "Статистика прохождения"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Не удалось поделиться", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Рестарт с вкладки «Инфо»: таймер в «ГОТОВ», отметки и статистика сброшены. */
+    private fun confirmStatsRestart() {
+        if (quest == null) return
+        val dlg = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Рестарт квеста?")
+            .setMessage("Таймер, отметки пройденных сцен и статистика будут сброшены.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Рестарт") { _, _ -> restartQuestFromInfo() }
+            .create()
+        dlg.setOnShowListener {
+            dlg.window?.setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(Color.parseColor("#0D1115")))
+            dlg.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.let {
+                it.setTextColor(Color.parseColor(TX))
+            }
+            dlg.findViewById<TextView>(android.R.id.message)?.let {
+                it.setTextColor(Color.parseColor(TX2))
+            }
+            dlg.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(Color.parseColor(RED))
+            dlg.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)
+                .setTextColor(Color.parseColor(TX2))
+        }
+        dlg.show()
+    }
+
+    private fun restartQuestFromInfo() {
+        if (quest == null) return
+        paused = false
+        stopped = false
+        questStarted = false
+        elapsedBase = 0
+        currentTaskId = null
+        done.clear()
+        sceneTimes.clear()
+        sceneStartWall = 0L
+        saveProgress()
+        engine.stopAll()
+        lastPlayed = "—"
+        renderScene(null)
+        renderScenes()
+        renderDash()
+        renderDots()
+        renderTimer()
+        renderTimerState()
+        renderInfo()
+        Toast.makeText(this, "Рестарт: таймер и статистика сброшены", Toast.LENGTH_SHORT).show()
+    }
+
     private fun saveProgress() {
         val folder = activeQuestUri ?: return
-        progress.save(folder, done)
+        progress.save(folder, done, sceneTimes)
     }
 
     // ---------- ШТОРКА СЦЕН ----------
@@ -1373,7 +1569,14 @@ class MainActivity : AppCompatActivity() {
     }
 
         private fun startScene(task: Task) {
+        // перезаход: докопим время предыдущей сцены, если была начата
+        val prevId = currentTaskId
+        if (prevId != null && sceneStartWall > 0L) {
+            val add = System.currentTimeMillis() - sceneStartWall
+            if (add > 0) sceneTimes.merge(prevId, add, Long::plus)
+        }
         currentTaskId = task.id
+        sceneStartWall = System.currentTimeMillis()
         renderScene(task)
         renderScenes()
         renderDash()
@@ -1439,6 +1642,12 @@ class MainActivity : AppCompatActivity() {
         val ref = task.audio.success
         if (ref != null) {
             done.add(task.id)
+            // сцена завершена — фиксируем её время
+            if (sceneStartWall > 0L) {
+                val add = System.currentTimeMillis() - sceneStartWall
+                if (add > 0) sceneTimes.merge(task.id, add, Long::plus)
+            }
+            sceneStartWall = 0L
             saveProgress()
             playFx(ref, null)
         }
