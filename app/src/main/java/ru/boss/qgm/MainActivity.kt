@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
@@ -65,10 +66,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Цикл фонов ----------
     // Фоны текущей сцены [calm, tense, active] (без null); дорожка не зациклена —
-    // по завершении автосмена следующей по кругу. bgStopped — ручной «Стоп фон».
-    private var bgCycle: List<AudioRef> = emptyList()
-    private var bgCycleIdx = 0
-    private var bgStopped = false
+    // фон: нецикличный, зациклен до ручной смены/стопа (автосмены нет)
 
     // ---------- Отложенное воспроизведение ----------
     // Режим задержки: 0 (сразу), 10, 30 сек. ■ — отменить все отсчёты и поставить квест-таймер на паузу.
@@ -272,9 +270,6 @@ class MainActivity : AppCompatActivity() {
             }
         }, null)
 
-        // при завершении дорожки фона — автосмена следующей по циклу
-        engine.onBgComplete = { runOnUiThread { advanceBgCycle() } }
-
         setContentView(R.layout.activity_main)
         screenPicker = findViewById(R.id.screenPicker)
         screenModal = findViewById(R.id.screenModal)
@@ -314,7 +309,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tvPagerTitle).setOnClickListener { openSheet() }
 
         // карточка задания — свёрнута/развёрнута
-        findViewById<LinearLayout>(R.id.taskCard).setOnClickListener { toggleTaskCard() }
+        findViewById<TextView>(R.id.btnTaskTabTask).setOnClickListener { taskTab = "task"; renderTaskTabs() }
+        findViewById<TextView>(R.id.btnTaskTabMaster).setOnClickListener { taskTab = "master"; renderTaskTabs() }
 
         // задержка
         findViewById<Button>(R.id.btnDelay0).setOnClickListener { setDelayMode(0) }
@@ -338,7 +334,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnSheetClose).setOnClickListener { closeSheet() }
 
         findViewById<TextView>(R.id.btnDashBgStop).setOnClickListener {
-            engine.stopBg(); bgStopped = true; renderDash(); renderReplyArea()
+            engine.stopBg(); renderDash(); renderReplyArea()
         }
 
         // длинный текст реплики скроллится внутри поля
@@ -949,8 +945,6 @@ class MainActivity : AppCompatActivity() {
         val uriStr = dir.uri.toString()
         hideModal()
         engine.stopAll()
-        bgCycle = emptyList()
-        bgStopped = true
         var ok = true
         try {
             ok = deleteDocRecursive(dir)
@@ -1299,7 +1293,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- КОНСОЛЬ: пейджер / карточка задания / задержка / реплики ----------
 
-    private var taskExpanded = false
+    private var taskTab = "task"   // «Задание» | «Мастеру»: "task" | "master"
 
     /** Двухшаговый запуск: первая — выбор реплики, вторая по той же — воспроизведение. */
     private var selectedFile: String? = null
@@ -1364,38 +1358,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun toggleTaskCard() {
-        val task = quest?.tasks?.firstOrNull { it.id == currentTaskId } ?: return
-        taskExpanded = !taskExpanded
-        val tv = findViewById<TextView>(R.id.tvTaskText)
-        if (taskExpanded) {
-            tv.maxLines = Int.MAX_VALUE
-            tv.ellipsize = null
-            findViewById<TextView>(R.id.tvTaskChev).text = "expand_less"
-        } else {
-            tv.maxLines = 2
-            tv.ellipsize = android.text.TextUtils.TruncateAt.END
-            findViewById<TextView>(R.id.tvTaskChev).text = "expand_more"
-        }
-        val sol = findViewById<TextView>(R.id.tvTaskSolution)
-        sol.visibility = if (taskExpanded && task.solution != null) View.VISIBLE else View.GONE
+/** Вкладки панели «Задание | Мастеру» (фиксированная высота, скролл внутри). */
+    private fun renderTaskTabs() {
+        val selTask = taskTab == "task"
+        val bt = findViewById<TextView>(R.id.btnTaskTabTask)
+        val bm = findViewById<TextView>(R.id.btnTaskTabMaster)
+        bt.setBackgroundResource(if (selTask) R.drawable.bg_btn_current else R.drawable.bg_btn_dark)
+        bm.setBackgroundResource(if (selTask) R.drawable.bg_btn_dark else R.drawable.bg_btn_current)
+        bt.setTextColor(Color.parseColor(if (selTask) GOLD else "#8D99A6"))
+        bm.setTextColor(Color.parseColor(if (selTask) "#8D99A6" else GOLD))
+        findViewById<View>(R.id.taskPage).visibility = if (selTask) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tvTaskMaster).visibility = if (selTask) View.GONE else View.VISIBLE
+        findViewById<ScrollView>(R.id.taskPanelScroll).scrollTo(0, 0)
     }
 
-    private fun startScene(task: Task) {
+        private fun startScene(task: Task) {
         currentTaskId = task.id
         renderScene(task)
         renderScenes()
         renderDash()
         showTab("console")
-        // старт сцены: автозапуск фона по умолчанию; дальше — циклическая автосмена
+        // старт сцены: автозапуск зацикленного фона по умолчанию (переключение только вручную)
         setupBgForScene(task.audio)
     }
 
-    /** Цикл фонов сцены: автозапуск дорожки по умолчанию (или первой доступной). */
+    /** Автозапуск фоновой дорожки по умолчанию (или первой доступной). Фон зациклен. */
     private fun setupBgForScene(audio: AudioSet) {
         val tracks = listOf(audio.bg.calm, audio.bg.tense, audio.bg.active).filterNotNull()
-        bgCycle = tracks
-        bgStopped = false
         if (tracks.isEmpty()) return
         var idx = when (audio.defaultBg) {
             "calm" -> audio.bg.calm?.let { t -> tracks.indexOfFirst { it.file == t.file } }
@@ -1404,25 +1393,15 @@ class MainActivity : AppCompatActivity() {
             else -> null
         } ?: -1
         if (idx < 0) idx = 0
-        bgCycleIdx = idx
         playBg(tracks[idx])
     }
 
-    /** Дорожка фона доиграла → следующая по кругу (если фон не остановлен вручную). */
-    private fun advanceBgCycle() {
-        if (bgStopped || bgCycle.isEmpty()) return
-        bgCycleIdx = (bgCycleIdx + 1) % bgCycle.size
-        val ref = bgCycle[bgCycleIdx]
-        // одиночный трек: dedupe в playBg пропустил бы тот же файл — перезапускаем с начала
-        if (ref.file == engine.currentBgFile) engine.stopBg()
-        playBg(ref)
-    }
 
     private fun renderScene(task: Task?) {
         cancelAllPendings()
         selectedFile = null
         playingFile = null
-        taskExpanded = false
+        taskTab = "task"
         replyTab = "general"
         renderDelaySelector()
         renderReplyTabs()
@@ -1435,27 +1414,20 @@ class MainActivity : AppCompatActivity() {
         if (task == null || q == null) {
             tvTitle.text = "Выберите сцену"
             tvText.text = "Сцена не выбрана. Нажмите на название сцены сверху — откроется список сцен."
-            tvText.maxLines = 2
-            tvText.ellipsize = android.text.TextUtils.TruncateAt.END
-            findViewById<TextView>(R.id.tvTaskChev).text = "expand_more"
             sol.visibility = View.GONE
             master.visibility = View.GONE
-            // вне сцены цикла фонов нет (текущая дорожка доиграет и замолчит)
-            bgCycle = emptyList()
-            bgStopped = true
+            // вне сцены фон глушим (зациклен — иначе играл бы вечно)
+            engine.stopBg()
             renderReplyArea()
             resetReplyText()
             return
         }
         tvTitle.text = task.name
         tvText.text = task.text
-        tvText.maxLines = 2
-        tvText.ellipsize = android.text.TextUtils.TruncateAt.END
-        findViewById<TextView>(R.id.tvTaskChev).text = "expand_more"
         sol.text = "🔑  ${task.solution ?: ""}"
-        sol.visibility = View.GONE // показывается при разворачивании карточки
-        master.text = "МАСТЕРУ: ${task.master}"
-        master.visibility = if (task.master != null) View.VISIBLE else View.GONE
+        sol.visibility = if (task.solution != null) View.VISIBLE else View.GONE
+        master.text = task.master ?: "Нет инструкции для мастера."
+        renderTaskTabs()
         renderReplyArea()
         resetReplyText()
     }
@@ -1654,10 +1626,7 @@ class MainActivity : AppCompatActivity() {
                 row.iconView.setTextColor(Color.parseColor(GOLD))
             }
             row.setOnClickListener {
-                // ручной выбор: сброс стоп-флага и синхронизация цикла с текущим набором
-                bgStopped = false
-                bgCycle = tracks
-                bgCycleIdx = tracks.indexOfFirst { it.file == ref.file }.coerceAtLeast(0)
+                // ручной выбор фона
                 playBg(ref)
                 renderReplyArea()
             }
@@ -1666,7 +1635,6 @@ class MainActivity : AppCompatActivity() {
         }
         val stopRow = makeReplyRow("", "Стоп фон", "volume_off", false)
         stopRow.setOnClickListener {
-            bgStopped = true
             engine.stopBg()
             renderDash()
             renderReplyArea()

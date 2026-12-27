@@ -10,3 +10,7 @@ captures/
 local.properties
 *.apk
 !sample-quest/**
+
+# тяжёлые пакеты квестов не публикуем
+LastAngel/*.qgm
+*.qgm

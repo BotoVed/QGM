@@ -24,9 +24,6 @@ class SoundEngine(private val appContext: Context) {
     private var bgPlayer: MediaPlayer? = null          // трогаем только на executor
     private val fxPlayers = ArrayList<MediaPlayer>()   // только на executor
 
-    /** Колбэк завершения фоновой дорожки (не зациклена) — автосмена следующего фона. Вызывается на UI-потоке не обязан — вешаем сами. */
-    @Volatile var onBgComplete: (() -> Unit)? = null
-
     /** Предпочитаемые устройства вывода: фон и реплики могут идти в разные. */
     @Volatile var bgRoute: android.media.AudioDeviceInfo? = null
     @Volatile var fxRoute: android.media.AudioDeviceInfo? = null
@@ -55,7 +52,7 @@ class SoundEngine(private val appContext: Context) {
                         .build()
                 )
                 p.setDataSource(appContext, uri)
-                p.isLooping = false   // фон доигрывает до конца → onBgComplete → следующий по циклу
+                p.isLooping = true   // фон зациклен до ручной смены/стопа
                 p.setVolume(bgVolume, bgVolume)
                 bgRoute?.let { runCatching { p.preferredDevice = it } }
                 val t0 = System.currentTimeMillis()
@@ -65,10 +62,6 @@ class SoundEngine(private val appContext: Context) {
                 p.start()
                 bgPlayer = p
                 bgPlaying = true
-                p.setOnCompletionListener {
-                    bgPlaying = false
-                    onBgComplete?.invoke()
-                }
             } catch (e: Exception) {
                 runCatching { p.release() }
                 if (bgKey == file) { bgKey = null; bgPlaying = false }
