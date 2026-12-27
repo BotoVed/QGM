@@ -168,6 +168,28 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
 .setRow .mi:first-child{color:var(--tx2);font-size:20px}
 .setRow .val{margin-left:auto;color:var(--tx2);font-weight:400;font-size:13px}
 .setRow .mi:last-child{color:var(--tx3);font-size:18px}
+
+.rtabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.rtabs::-webkit-scrollbar{display:none}
+.rt{flex:0 0 auto;width:40px;height:34px;border-radius:10px;background:var(--bg1);border:1px solid var(--line);color:var(--tx2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rt .mi{font-size:19px}
+.rt.on{background:var(--goldSoft);border-color:var(--goldLine);color:var(--gold)}
+.rt.on{background:var(--goldSoft);border-color:var(--goldLine);color:var(--gold)}
+.rarea{display:flex;flex-direction:column;gap:8px;height:196px;overflow:hidden}
+.rbtn{display:flex;align-items:center;gap:10px;position:relative;min-height:44px;background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.rbtn .num{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--tx3);font-weight:700}
+.rbtn .mi{margin-left:auto;font-size:18px;color:var(--tx3)}
+.rbtn.sel{background:var(--goldSoft);border-color:var(--goldLine);color:var(--gold)}
+.rbtn.sel .mi,.rbtn.sel .num{color:var(--gold)}
+.rbtn.playing{background:var(--goldSoft);border-color:var(--goldLine)}
+.rtext{background:var(--bg1);border:1px solid var(--line);border-radius:var(--rCard);padding:9px 12px 11px;min-height:84px}
+.rtext small{display:block;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--tx3);margin-bottom:5px}
+.rtext .body{font-size:13.5px;line-height:1.45;color:var(--tx2)}
+.rtext.playing{border-color:var(--goldLine)}
+.btnNext{width:100%;height:48px;border-radius:13px;background:linear-gradient(180deg,#EFC57A,#D9A84E);color:#241D0C;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;border:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(226,183,99,.18);cursor:pointer}
+.delayRow{display:flex;align-items:center;gap:8px;padding:0 2px}
+.delayRow .lbl{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--tx3)}
+.delayRow .seg{margin-left:auto}
 </style>
 </head>
 <body>
@@ -199,7 +221,7 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
 </div></div>
 
 <!-- ============ 02 CONSOLE ============ -->
-<div class="frameWrap"><span class="cap">02 · Консоль сцены (главный экран)</span>
+<div class="frameWrap"><span class="cap">02 · Консоль: вкладка «Общее» (по умолчанию)</span>
 <div class="phone">
   <div class="qhead">
     <div class="qposter">П</div>
@@ -219,38 +241,20 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
       <div class="clamp">В библиотеке стоит витраж, разбитый на семь частей. Каждая часть хранит подсказку, спрятанную в книгах на нижних полках…</div>
       <div class="sol"><span class="mi mif" style="font-size:16px">key</span>Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
     </div>
-    <div class="introRow">
-      <button class="btnGold"><span class="mi mif">play_circle</span>Вступление</button>
-      <div class="seg" onclick="segPick(this,event)"><b class="on">0</b><b>10</b><b>30</b><b class="stop"><span class="mi" style="font-size:17px">stop</span></b></div>
+    <div class="delayRow"><span class="lbl">ЗАДЕРЖКА</span>
+      <div class="seg"><b class="on">0</b><b>10</b><b>30</b><b class="stop"><span class="mi" style="font-size:17px">stop</span></b></div>
     </div>
-    <div class="sect"><span class="mi" style="font-size:15px;color:var(--red)">front_hand</span>Остановки<div class="ln"></div></div>
-    <div class="row3">
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
+    <div class="rtabs" onclick="rtPick(this,event)">
+      <div class="rt on" title="Общее"><span class="mi">campaign</span></div><div class="rt" title="Свободные"><span class="mi">mic</span></div><div class="rt" title="Блокеры"><span class="mi">front_hand</span></div><div class="rt" title="Подсказки"><span class="mi">lightbulb</span></div><div class="rt" title="Фоны"><span class="mi">music_note</span></div><div class="rt" title="Прочие"><span class="mi">playlist_play</span></div>
     </div>
-    <div class="sect">Подсказки<div class="ln"></div></div>
-    <div class="row3">
-      <div class="tile"><span class="num">1</span><span class="mi">lightbulb</span></div>
-      <div class="tile"><span class="num">2</span><span class="mi">lightbulb</span></div>
-      <div class="tile"><span class="num">3</span><span class="mi">lightbulb</span></div>
+    <div class="rarea">
+      <div class="rbtn"><span class="num">▶</span>Вступление<span class="mi">campaign</span></div>
+      <div class="rbtn"><span class="num">✓</span>Успех — «Дверь открылась»<span class="mi">check_circle</span></div>
+      <div class="rbtn"><span class="num">✕</span>Не успех — «Вы ошиблись»<span class="mi">cancel</span></div>
     </div>
-    <div class="sect">Фон<div class="ln"></div></div>
-    <div class="bgchips">
-      <div class="bgc"><span class="mi" style="font-size:16px">nights_stay</span>Спокойный</div>
-      <div class="bgc on"><span class="eq"><i></i><i></i><i></i><i></i></span>Тревожный</div>
-      <div class="bgc"><span class="mi" style="font-size:16px">local_fire_department</span>Активный</div>
-      <div class="bgc stopc"><span class="mi">volume_off</span></div>
-    </div>
-    <div class="sect">Реплики<div class="ln"></div></div>
-    <div class="listRow"><span class="num">1</span>Свободная реплика<span class="mi">mic</span></div>
-    <div class="listRow" style="opacity:.75"><span class="num">2</span>Свободная реплика<span class="mi">mic</span></div>
+    <div class="rtext"><small>ТЕКСТ РЕПЛИКИ</small><div class="body">Нажмите реплику — здесь появится её текст. Повторное нажатие — воспроизведение.</div></div>
   </div>
-  <div class="verdict">
-    <div class="vb ok"><span class="mi mif" style="font-size:19px">check_circle</span>Успех</div>
-    <div class="vb next">Дальше<span class="mi" style="font-size:19px">arrow_forward</span></div>
-    <div class="vb fail"><span class="mi mif" style="font-size:19px">cancel</span>Не успех</div>
-  </div>
+  <div class="verdict"><div class="btnNext">Дальше<span class="mi" style="font-size:19px">arrow_forward</span></div></div>
   <div class="tabs">
     <div class="tab on"><span class="mi mif">sliders</span>Консоль</div>
     <div class="tab"><span class="mi">monitoring</span>Ход</div>
@@ -259,7 +263,7 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
 </div></div>
 
 <!-- ============ 03 CONSOLE PLAYING ============ -->
-<div class="frameWrap"><span class="cap">03 · Состояния: играют подсказка 2 + фон, задержка 10c взведена</span>
+<div class="frameWrap"><span class="cap">03 · Выбрана подсказка 2 (текст в поле) · играет · задержка 10 взведена</span>
 <div class="phone">
   <div class="qhead">
     <div class="qposter">П</div>
@@ -275,42 +279,24 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
   </div>
   <div class="dots"><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="pad" style="gap:9px">
-    <div class="card task open">
-      <div class="th"><span class="mi">import_contacts</span>Задание<span class="mi chev">expand_less</span></div>
-      <div class="clamp" style="color:var(--tx)">В библиотеке стоит витраж, разбитый на семь частей. Каждая часть хранит осколок истории, спрятанный в книгах на нижних полках. Найдите порядок сборки витража.</div>
-      <div class="sol" style="display:flex"><span class="mi mif" style="font-size:16px">key</span>Порядок: звезда → луна → ключ → глаз → волна → корона → дверь</div>
+    <div class="card task">
+      <div class="th"><span class="mi">import_contacts</span>Задание<span class="mi chev">expand_more</span></div>
+      <div class="clamp">В библиотеке стоит витраж, разбитый на семь частей. Каждая часть хранит подсказку…</div>
     </div>
-    <div class="introRow">
-      <button class="btnGold" style="opacity:.55"><span class="mi mif">play_circle</span>Вступление</button>
+    <div class="delayRow"><span class="lbl">ЗАДЕРЖКА</span>
       <div class="seg"><b>0</b><b class="on" style="color:var(--gold);background:var(--goldSoft);border:1px solid var(--goldLine)">10</b><b>30</b><b class="stop"><span class="mi" style="font-size:17px">stop</span></b></div>
     </div>
-    <div class="sect"><span class="mi" style="font-size:15px;color:var(--red)">front_hand</span>Остановки<div class="ln"></div></div>
-    <div class="row3">
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
-      <div class="tile" style="border-color:var(--redLine);background:var(--redSoft)"><span class="mi" style="color:var(--red)">front_hand</span></div>
+    <div class="rtabs">
+      <div class="rt" title="Общее"><span class="mi">campaign</span></div><div class="rt" title="Свободные"><span class="mi">mic</span></div><div class="rt" title="Блокеры"><span class="mi">front_hand</span></div><div class="rt on" title="Подсказки"><span class="mi">lightbulb</span></div><div class="rt" title="Фоны"><span class="mi">music_note</span></div><div class="rt" title="Прочие"><span class="mi">playlist_play</span></div>
     </div>
-    <div class="sect">Подсказки<div class="ln"></div></div>
-    <div class="row3">
-      <div class="tile"><span class="num">1</span><span class="mi">lightbulb</span></div>
-      <div class="tile playing"><span class="eq"><i></i><i></i><i></i><i></i></span><span class="cd">2</span></div>
-      <div class="tile"><span class="num">3</span><span class="mi">lightbulb</span></div>
+    <div class="rarea">
+      <div class="rbtn"><span class="num">1</span>Тишина — прислушайтесь<span class="mi">lightbulb</span></div>
+      <div class="rbtn sel playing"><span class="eq"><i></i><i></i><i></i><i></i></span>Отражения в витраже<span class="cd">2</span></div>
+      <div class="rbtn"><span class="num">3</span>Числа на обороте<span class="mi">lightbulb</span></div>
     </div>
-    <div class="sect">Фон<div class="ln"></div></div>
-    <div class="bgchips">
-      <div class="bgc"><span class="mi" style="font-size:16px">nights_stay</span>Спокойный</div>
-      <div class="bgc on"><span class="eq"><i></i><i></i><i></i><i></i></span>Тревожный</div>
-      <div class="bgc"><span class="mi" style="font-size:16px">local_fire_department</span>Активный</div>
-      <div class="bgc stopc"><span class="mi">volume_off</span></div>
-    </div>
-    <div class="sect">Реплики<div class="ln"></div></div>
-    <div class="listRow"><span class="num">1</span>Свободная реплика<span class="cd" style="position:static;margin-left:auto">12с</span></div>
+    <div class="rtext playing"><small>ТЕКСТ РЕПЛИКИ · ИГРАЕТ</small><div class="body" style="color:var(--tx)">Посмотрите на отражения в витраже — они складываются в порядок сборки.</div></div>
   </div>
-  <div class="verdict">
-    <div class="vb ok"><span class="mi mif" style="font-size:19px">check_circle</span>Успех</div>
-    <div class="vb next">Дальше<span class="mi" style="font-size:19px">arrow_forward</span></div>
-    <div class="vb fail"><span class="mi mif" style="font-size:19px">cancel</span>Не успех</div>
-  </div>
+  <div class="verdict"><div class="btnNext">Дальше<span class="mi" style="font-size:19px">arrow_forward</span></div></div>
   <div class="tabs">
     <div class="tab on"><span class="mi mif">sliders</span>Консоль</div>
     <div class="tab"><span class="mi">monitoring</span>Ход</div>
@@ -427,6 +413,8 @@ h1{width:100%;text-align:center;font-size:22px;font-weight:700;letter-spacing:.3
 </div></div>
 
 <script>
+function rtPick(row,e){if(!e.target.classList.contains('rt'))return;row.querySelectorAll('.rt').forEach(t=>t.classList.remove('on'));e.target.classList.add('on')}
+
 function segPick(seg,e){if(e.target.tagName!=='B')return;seg.querySelectorAll('b').forEach(b=>b.classList.remove('on'));e.target.classList.add('on')}
 document.querySelectorAll('.listRow,.tile,.bgc,.vb,.qcard,.scRow').forEach(el=>{el.addEventListener('pointerdown',()=>{el.style.filter='brightness(1.25)';setTimeout(()=>el.style.filter='',160)})})
 </script>
