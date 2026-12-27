@@ -498,6 +498,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderTimerState() {
+        renderStartButton()
         val state = when {
             !questStarted -> "ГОТОВ"
             stopped -> "ОСТАНОВЛЕН"
@@ -1053,6 +1054,13 @@ class MainActivity : AppCompatActivity() {
         val btn = findViewById<Button>(R.id.btnStartQuest)
         btn.isEnabled = true
         btn.alpha = 1f
+        renderStartButton()
+    }
+
+    /** «Старт квеста» виден только до старта (или после ■-остановки — как «начать заново»). */
+    private fun renderStartButton() {
+        val btn = findViewById<Button>(R.id.btnStartQuest)
+        btn.visibility = if (questStarted && !stopped) View.GONE else View.VISIBLE
     }
 
     private fun saveProgress() {
