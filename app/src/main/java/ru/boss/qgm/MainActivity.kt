@@ -21,6 +21,7 @@ import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -60,6 +61,13 @@ class MainActivity : AppCompatActivity() {
     /** Подпись последнего проигранного звука для дашборда. */
     private var lastPlayed: String = "—"
     private var lastIsBg = false
+
+    // ---------- Цикл фонов ----------
+    // Фоны текущей сцены [calm, tense, active] (без null); дорожка не зациклена —
+    // по завершении автосмена следующей по кругу. bgStopped — ручной «Стоп фон».
+    private var bgCycle: List<AudioRef> = emptyList()
+    private var bgCycleIdx = 0
+    private var bgStopped = false
 
     // ---------- Отложенное воспроизведение ----------
     // Режим задержки: 0 (сразу), 10, 30 сек. ■ — отменить все отсчёты и поставить квест-таймер на паузу.
@@ -263,6 +271,9 @@ class MainActivity : AppCompatActivity() {
             }
         }, null)
 
+        // при завершении дорожки фона — автосмена следующей по циклу
+        engine.onBgComplete = { runOnUiThread { advanceBgCycle() } }
+
         setContentView(R.layout.activity_main)
         screenPicker = findViewById(R.id.screenPicker)
         screenModal = findViewById(R.id.screenModal)
@@ -287,6 +298,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnSettings).setOnClickListener { showSettings() }
         findViewById<Button>(R.id.btnSettingsBack).setOnClickListener { showApp() }
         findViewById<Button>(R.id.btnModalBack).setOnClickListener { hideModal() }
+        findViewById<Button>(R.id.btnModalDelete).setOnClickListener {
+            pendingModalDir?.let { confirmDeleteQuest(it) }
+        }
         findViewById<Button>(R.id.btnStartQuest).setOnClickListener { startQuest() }
 
         findViewById<Button>(R.id.btnPause).setOnClickListener { togglePause() }
@@ -323,7 +337,26 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnSheetClose).setOnClickListener { closeSheet() }
 
         findViewById<TextView>(R.id.btnDashBgStop).setOnClickListener {
-            engine.stopBg(); renderDash(); renderReplyArea()
+            engine.stopBg(); bgStopped = true; renderDash(); renderReplyArea()
+        }
+
+        // громкость фона в шапке
+        val sbBg = findViewById<SeekBar>(R.id.sbBgVolume)
+        sbBg.progress = 80
+        sbBg.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, progress: Int, fromUser: Boolean) {
+                engine.setBgVolume(progress / 100f)
+            }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        findViewById<TextView>(R.id.btnBgToggle).setOnClickListener {
+            if (engine.isBgPlaying) {
+                engine.bgPause()
+            } else if (engine.currentBgFile != null) {
+                engine.bgResume()
+            }
+            renderBgToggle()
         }
 
         navContainers.forEach { (_, cont) ->
@@ -495,6 +528,15 @@ class MainActivity : AppCompatActivity() {
         val t = fmt(elapsedMs())
         findViewById<TextView>(R.id.tvTimer).text = t
         findViewById<TextView>(R.id.tvDashTimer).text = t
+        renderBgToggle()
+    }
+
+    /** Иконка паузы/плей фона в шапке (трогается из 500мс-тика). */
+    private fun renderBgToggle() {
+        val b = findViewById<TextView>(R.id.btnBgToggle)
+        val hasBg = engine.currentBgFile != null
+        b.text = if (engine.isBgPlaying) "pause" else "play_arrow"
+        b.alpha = if (hasBg) 1f else 0.4f
     }
 
     private fun renderTimerState() {
@@ -867,6 +909,107 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingModalDir: DocumentFile? = null
 
+    // ---------- Удаление квеста ----------
+
+    private fun confirmDeleteQuest(dir: DocumentFile) {
+        val title = findViewById<TextView>(R.id.tvModalTitle).text.toString()
+        val dlg = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Удалить квест?")
+            .setMessage("Квест «$title» и все его файлы будут удалены. Отменить нельзя.")
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Удалить") { _, _ -> deleteQuest(dir) }
+            .create()
+        dlg.setOnShowListener {
+            dlg.window?.setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(Color.parseColor("#0D1115")))
+            dlg.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.let {
+                it.setTextColor(Color.parseColor(TX))
+            }
+            dlg.findViewById<TextView>(android.R.id.message)?.let {
+                it.setTextColor(Color.parseColor(TX2))
+            }
+            dlg.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(Color.parseColor(RED))
+            dlg.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)
+                .setTextColor(Color.parseColor(TX2))
+        }
+        dlg.show()
+    }
+
+    private fun deleteQuest(dir: DocumentFile) {
+        val uriStr = dir.uri.toString()
+        hideModal()
+        engine.stopAll()
+        bgCycle = emptyList()
+        bgStopped = true
+        var ok = true
+        try {
+            ok = deleteDocRecursive(dir)
+        } catch (e: Exception) {
+            ok = false
+            Log.w("QGM", "delete quest failed: ${e.message}")
+        }
+        if (!ok) {
+            Toast.makeText(this, "Не удалось удалить", Toast.LENGTH_SHORT).show()
+            renderPicker()
+            return
+        }
+        releaseUriPermissionIfPersisted(dir.uri)
+        try { progress.clear(uriStr) } catch (_: Exception) {}
+        // если сессия была запущена для этого квеста — сброс на пикер
+        if (activeQuestUri == uriStr) {
+            quest = null
+            activeQuestUri = null
+            currentTaskId = null
+            questStarted = false
+            paused = false
+            stopped = false
+            done.clear()
+            showScreen(screenPicker)
+        }
+        Toast.makeText(this, "Квест удалён", Toast.LENGTH_SHORT).show()
+        renderPicker()
+    }
+
+    /** Рекурсивное удаление папки: SAF (dir.delete() с фолбэком на обход детей) или file://. */
+    private fun deleteDocRecursive(doc: DocumentFile): Boolean {
+        if (doc.uri.scheme == "file") {
+            val f = java.io.File(doc.uri.path ?: return false)
+            return deleteFileRecursive(f)
+        }
+        val deleted = try { doc.delete() } catch (e: Exception) { false }
+        if (deleted) return true
+        // провайдер не умеет удалять непустую папку — удаляем детей, потом папку
+        var childrenOk = true
+        try {
+            for (child in doc.listFiles()) {
+                childrenOk = if (child.isDirectory) deleteDocRecursive(child) && childrenOk
+                else (try { child.delete() } catch (e: Exception) { false }) && childrenOk
+            }
+        } catch (e: Exception) {
+            childrenOk = false
+        }
+        val finalOk = try { doc.delete() } catch (e: Exception) { false }
+        return finalOk || (childrenOk && !doc.exists())
+    }
+
+    private fun deleteFileRecursive(f: java.io.File): Boolean {
+        if (f.isDirectory) f.listFiles()?.forEach { child -> deleteFileRecursive(child) }
+        return f.delete()
+    }
+
+    /** Снять persisted-разрешение именно на этот URI (если оно сохранялось — квест был сам корнем). */
+    private fun releaseUriPermissionIfPersisted(uri: Uri) {
+        try {
+            val grant = contentResolver.persistedUriPermissions
+                .firstOrNull { it.uri == uri } ?: return
+            var flags = 0
+            if (grant.isReadPermission) flags = flags or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (grant.isWritePermission) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            if (flags != 0) contentResolver.releasePersistableUriPermission(uri, flags)
+        } catch (_: Exception) {}
+    }
+
     private fun chip(text: String): TextView {
         val dp = resources.displayMetrics.density
         val c = TextView(this)
@@ -1235,17 +1378,35 @@ class MainActivity : AppCompatActivity() {
         renderScenes()
         renderDash()
         showTab("console")
-        // старт сцены: только фон по умолчанию; реплики — вручную
-        val bgKey = task.audio.defaultBg
-        if (bgKey != null) {
-            val ref = when (bgKey) {
-                "calm" -> task.audio.bg.calm
-                "tense" -> task.audio.bg.tense
-                "active" -> task.audio.bg.active
-                else -> null
-            }
-            if (ref != null) playBg(ref)
-        }
+        // старт сцены: автозапуск фона по умолчанию; дальше — циклическая автосмена
+        setupBgForScene(task.audio)
+    }
+
+    /** Цикл фонов сцены: автозапуск дорожки по умолчанию (или первой доступной). */
+    private fun setupBgForScene(audio: AudioSet) {
+        val tracks = listOf(audio.bg.calm, audio.bg.tense, audio.bg.active).filterNotNull()
+        bgCycle = tracks
+        bgStopped = false
+        if (tracks.isEmpty()) return
+        var idx = when (audio.defaultBg) {
+            "calm" -> audio.bg.calm?.let { t -> tracks.indexOfFirst { it.file == t.file } }
+            "tense" -> audio.bg.tense?.let { t -> tracks.indexOfFirst { it.file == t.file } }
+            "active" -> audio.bg.active?.let { t -> tracks.indexOfFirst { it.file == t.file } }
+            else -> null
+        } ?: -1
+        if (idx < 0) idx = 0
+        bgCycleIdx = idx
+        playBg(tracks[idx])
+    }
+
+    /** Дорожка фона доиграла → следующая по кругу (если фон не остановлен вручную). */
+    private fun advanceBgCycle() {
+        if (bgStopped || bgCycle.isEmpty()) return
+        bgCycleIdx = (bgCycleIdx + 1) % bgCycle.size
+        val ref = bgCycle[bgCycleIdx]
+        // одиночный трек: dedupe в playBg пропустил бы тот же файл — перезапускаем с начала
+        if (ref.file == engine.currentBgFile) engine.stopBg()
+        playBg(ref)
     }
 
     private fun renderScene(task: Task?) {
@@ -1270,6 +1431,9 @@ class MainActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.tvTaskChev).text = "expand_more"
             sol.visibility = View.GONE
             master.visibility = View.GONE
+            // вне сцены цикла фонов нет (текущая дорожка доиграет и замолчит)
+            bgCycle = emptyList()
+            bgStopped = true
             renderReplyArea()
             resetReplyText()
             return
@@ -1383,7 +1547,7 @@ class MainActivity : AppCompatActivity() {
     private fun onReplyTap(ref: AudioRef, row: ReplyRow, red: Boolean) {
         if (selectedFile != ref.file) {
             selectedFile = ref.file
-            showReplyText(ref.label, playing = false)
+            showReplyText(ref.blocksText ?: ref.label, playing = false)
             renderReplyArea()
         } else {
             playFx(ref, row)
@@ -1391,10 +1555,10 @@ class MainActivity : AppCompatActivity() {
         styleRowState(row, ref.file, red)
     }
 
-    private fun showReplyText(label: String, playing: Boolean) {
+    private fun showReplyText(text: String, playing: Boolean) {
         findViewById<TextView>(R.id.tvReplyCaption).text =
             if (playing) "ТЕКСТ РЕПЛИКИ · ИГРАЕТ" else "ТЕКСТ РЕПЛИКИ"
-        findViewById<TextView>(R.id.tvReplyBody).text = label
+        findViewById<TextView>(R.id.tvReplyBody).text = text
         findViewById<View>(R.id.replyCard).background =
             getDrawable(if (playing) R.drawable.bg_btn_current else R.drawable.bg_card)
     }
@@ -1478,6 +1642,10 @@ class MainActivity : AppCompatActivity() {
                 row.iconView.setTextColor(Color.parseColor(GOLD))
             }
             row.setOnClickListener {
+                // ручной выбор: сброс стоп-флага и синхронизация цикла с текущим набором
+                bgStopped = false
+                bgCycle = tracks
+                bgCycleIdx = tracks.indexOfFirst { it.file == ref.file }.coerceAtLeast(0)
                 playBg(ref)
                 renderReplyArea()
             }
@@ -1486,6 +1654,7 @@ class MainActivity : AppCompatActivity() {
         }
         val stopRow = makeReplyRow("", "Стоп фон", "volume_off", false)
         stopRow.setOnClickListener {
+            bgStopped = true
             engine.stopBg()
             renderDash()
             renderReplyArea()
@@ -1579,7 +1748,7 @@ class MainActivity : AppCompatActivity() {
         lastPlayed = ref.label
         lastIsBg = false
         playingFile = ref.file
-        showReplyText(ref.label, playing = true)
+        showReplyText(ref.blocksText ?: ref.label, playing = true)
         renderReplyArea()
         renderDash()
         return engine.playFx(uri)

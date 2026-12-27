@@ -26,4 +26,9 @@ class ProgressStore(context: Context) {
         done.forEach { arr.put(it) }
         prefs.edit().putString(folderUri, JSONObject().put("done", arr).toString()).apply()
     }
+
+    /** Убрать сохранённый прогресс конкретного квеста (после удаления папки). */
+    fun clear(folderUri: String) {
+        prefs.edit().remove(folderUri).apply()
+    }
 }

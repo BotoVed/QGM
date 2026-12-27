@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Ссылка на аудиофайл: имя файла в папке квеста + подпись для кнопки. */
-data class AudioRef(val label: String, val file: String)
+data class AudioRef(val label: String, val file: String, val blocksText: String? = null)
 
 /** Фоновые дорожки. */
 data class BgTracks(
@@ -159,9 +159,25 @@ object QuestParser {
         is JSONObject -> {
             val file = v.optString("file", "")
             if (file.isEmpty()) null
-            else AudioRef(v.optString("label", labelFromFileName(file)), file)
+            else AudioRef(
+                label = v.optString("label", labelFromFileName(file)),
+                file = file,
+                blocksText = parseBlocksText(v.optJSONArray("blocks")),
+            )
         }
         else -> null
+    }
+
+    /** blocks: [{"text": ...}, ...] (mood и прочее игнорируем) → тексты через \\n; пусто → null. */
+    private fun parseBlocksText(arr: JSONArray?): String? {
+        if (arr == null) return null
+        val out = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val el = arr.optJSONObject(i) ?: continue
+            val text = el.optString("text", "")
+            if (text.isNotEmpty()) out.add(text)
+        }
+        return out.joinToString("\\n").takeIf { it.isNotEmpty() }
     }
 
     private fun parseBg(o: JSONObject): BgTracks = BgTracks(
