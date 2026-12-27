@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Успех: карточка + зелёная обводка -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#1A2025"/>
-            <corners android:radius="10dp"/>
-            <stroke android:width="1.5dp" android:color="#3FB950"/>
-        </shape>
-    </item>
-    <item android:gravity="top">
-        <shape android:shape="rectangle">
-            <gradient android:angle="90" android:startColor="#14FFFFFF" android:endColor="#00FFFFFF"/>
-            <corners android:radius="10dp"/>
-        </shape>
-    </item>
-</layer-list>
+<!-- Успех: greenSoft + зелёная рамка -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#217DC98A"/>
+    <corners android:radius="12dp"/>
+    <stroke android:width="1dp" android:color="#667DC98A"/>
+</shape>

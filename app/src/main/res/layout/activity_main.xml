@@ -3,22 +3,24 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D1115">
+    android:background="#101418">
 
-    <!-- ═══ ЭКРАН ВЫБОРА КВЕСТА ═══ -->
+    <!-- ═══ ЭКРАН ВЫБОРА КВЕСТА (ЛОНЧЕР) ═══ -->
     <LinearLayout
         android:id="@+id/screenPicker"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="14dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:text="Квест-мастер"
-            android:textColor="#E8ECF1"
+            android:textColor="#E9EDF2"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -26,15 +28,17 @@
             android:id="@+id/tvPickerHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Квесты в выбранной папке:"
-            android:textColor="#5E6B78"
+            android:layout_marginTop="3dp"
+            android:text="Нажмите на квест, чтобы открыть"
+            android:textColor="#8D99A6"
             android:textSize="13sp" />
 
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="14dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -55,7 +59,7 @@
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
                     android:text="Пока пусто. Импортируйте zip с квестом\nили скопируйте папку квеста сюда."
-                    android:textColor="#5E6B78"
+                    android:textColor="#8D99A6"
                     android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -64,32 +68,34 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <Button
                 app:backgroundTint="@null"
                 android:id="@+id/btnImportZip"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_dark"
                 android:text="⬇  Импорт ZIP"
                 android:textAllCaps="false"
-                android:textColor="#D7DEE5" />
+                android:textColor="#E9EDF2"
+                android:textSize="14sp" />
 
             <Button
                 app:backgroundTint="@null"
                 android:id="@+id/btnPickFolder"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_dark"
                 android:text="📂  Папка"
                 android:textAllCaps="false"
-                android:textColor="#D7DEE5" />
+                android:textColor="#E9EDF2"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -99,7 +105,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:alpha="0"
-        android:background="#EE0D1115"
+        android:background="#EE101418"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
@@ -133,7 +139,7 @@
                     android:background="@drawable/bg_poster"
                     android:gravity="center"
                     android:text="◆"
-                    android:textColor="#C9A96A"
+                    android:textColor="#E2B763"
                     android:textSize="44sp" />
             </FrameLayout>
 
@@ -145,7 +151,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="16dp"
                 android:text="Квест"
-                android:textColor="#E8ECF1"
+                android:textColor="#E9EDF2"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -181,10 +187,10 @@
                 app:backgroundTint="@null"
                 android:id="@+id/btnModalBack"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_btn_neutral"
+                android:background="@drawable/bg_btn_dark"
                 android:text="Назад"
                 android:textAllCaps="false"
                 android:textColor="#8D99A6" />
@@ -193,794 +199,1097 @@
                 app:backgroundTint="@null"
                 android:id="@+id/btnModalOpen"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1.4"
                 android:background="@drawable/bg_btn_amber"
                 android:text="Открыть"
                 android:textAllCaps="false"
-                android:textColor="#1A1508" />
+                android:textColor="#241D0C"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
     <!-- ═══ ОБОЛОЧКА ПРИЛОЖЕНИЯ ═══ -->
-    <LinearLayout
+    <FrameLayout
         android:id="@+id/screenApp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
         android:visibility="gone">
 
-        <!-- шапка -->
         <LinearLayout
+            android:id="@+id/appBody"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="14dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="8dp">
+            android:layout_height="match_parent"
+            android:orientation="vertical">
 
-            <TextView
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_btn_neutral"
-                android:gravity="center"
-                android:text="🎧"
-                android:textSize="18sp" />
-
+            <!-- шапка -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp">
 
                 <TextView
-                    android:id="@+id/tvHeaderTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="Квест"
-                    android:textColor="#E8ECF1"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:id="@+id/btnHeaderBack"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:fontFamily="@font/msr"
+                    android:gravity="center"
+                    android:text="arrow_back"
+                    android:textColor="#8D99A6"
+                    android:textSize="21sp" />
 
                 <TextView
-                    android:id="@+id/tvHeaderSub"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text=""
-                    android:textColor="#5E6B78"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:gravity="end"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvTimer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:text="00:00:00"
-                    android:textColor="#EED9A8"
+                    android:id="@+id/tvHeaderPoster"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_poster"
+                    android:gravity="center"
+                    android:text="П"
+                    android:textColor="#E2B763"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvHeaderTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="Квест"
+                        android:textColor="#E9EDF2"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvHeaderSub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text=""
+                        android:textColor="#8D99A6"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
                 <TextView
-                    android:id="@+id/tvTimerState"
+                    android:id="@+id/tvDelayBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_badge_gold"
+                    android:fontFamily="monospace"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
+                    android:text="⏱ 10"
+                    android:textColor="#E2B763"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_status_pill"
-                    android:letterSpacing="0.12"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="2dp"
-                    android:text="ГОТОВ"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp">
+
+                    <TextView
+                        android:id="@+id/tvTimerState"
+                        android:layout_width="7dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_status_pill"
+                        android:gravity="center"
+                        android:text=""
+                        android:textSize="1sp" />
+
+                    <TextView
+                        android:id="@+id/tvTimer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:fontFamily="monospace"
+                        android:text="00:00:00"
+                        android:textColor="#E9EDF2"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:fontFamily="@font/msr"
+                    android:minWidth="40dp"
+                    android:minHeight="40dp"
+                    android:gravity="center"
+                    android:text="tune"
                     android:textColor="#8D99A6"
-                    android:textSize="10sp" />
+                    android:textSize="21sp" />
             </LinearLayout>
 
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/btnSettings"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:minWidth="48dp"
-                android:minHeight="48dp"
-                android:text="⚙"
-                android:textColor="#6E7B88"
-                android:textSize="20sp" />
-        </LinearLayout>
-
-        <!-- панель пауза/стоп/рестарт -->
-        <LinearLayout
-            android:id="@+id/qbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/btnPause"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_btn_neutral"
-                android:text="⏸  Пауза"
-                android:textAllCaps="false"
-                android:textColor="#E8ECF1"
-                android:textSize="12sp" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/btnStop"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_btn_fail"
-                android:text="■  Стоп"
-                android:textAllCaps="false"
-                android:textColor="#D69E9E"
-                android:textSize="12sp" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/btnRestart"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_btn_neutral"
-                android:text="⟳  Рестарт"
-                android:textAllCaps="false"
-                android:textColor="#8D99A6"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- контент вкладок -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <!-- ВКЛАДКА ИНФО -->
-            <ScrollView
-                android:id="@+id/tabInfo"
+            <!-- контент вкладок -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="0dp"
+                android:layout_weight="1">
 
+                <!-- ═══ ВКЛАДКА КОНСОЛЬ ═══ -->
                 <LinearLayout
+                    android:id="@+id/tabConsole"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_height="match_parent"
+                    android:orientation="vertical">
 
-                    <FrameLayout
+                    <ScrollView
                         android:layout_width="match_parent"
-                        android:layout_height="200dp">
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:scrollbars="none"
+                        android:fillViewport="true">
 
-                        <ImageView
-                            android:id="@+id/ivInfoPoster"
+                        <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:visibility="gone" />
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="16dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="6dp">
 
-                        <TextView
-                            android:id="@+id/tvInfoPosterFallback"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="#2A2418"
-                            android:gravity="center"
-                            android:text="◆"
-                            android:textColor="#C9A96A"
-                            android:textSize="46sp" />
-                    </FrameLayout>
+                            <!-- пейджер сцен -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tvInfoTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:text="Квест"
-                        android:textColor="#E8ECF1"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/btnPagerPrev"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="chevron_left"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="19sp" />
 
-                    <LinearLayout
-                        android:id="@+id/rowInfoMeta"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="horizontal" />
+                                <TextView
+                                    android:id="@+id/tvPagerTitle"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginEnd="8dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:singleLine="true"
+                                    android:text="Выберите сцену"
+                                    android:textColor="#E9EDF2"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvInfoDesc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_card"
-                        android:elevation="2dp"
-                        android:lineSpacingExtra="3dp"
-                        android:padding="12dp"
-                        android:text=""
-                        android:textColor="#B9C3CD"
-                        android:textSize="14sp" />
+                                <TextView
+                                    android:id="@+id/btnPagerNext"
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="chevron_right"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="19sp" />
+                            </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvPrepHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.12"
-                        android:text="ПОДГОТОВКА"
-                        android:textColor="#5E6B78"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                            <!-- точки-прогресс -->
+                            <LinearLayout
+                                android:id="@+id/dotsContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center"
+                                android:orientation="horizontal" />
 
-                    <LinearLayout
-                        android:id="@+id/prepList"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
+                            <!-- карточка «Задание» -->
+                            <LinearLayout
+                                android:id="@+id/taskCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_card"
+                                android:orientation="vertical"
+                                android:paddingLeft="14dp"
+                                android:paddingRight="14dp"
+                                android:paddingTop="11dp"
+                                android:paddingBottom="11dp">
 
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/msr"
+                                        android:text="import_contacts"
+                                        android:textColor="#E2B763"
+                                        android:textSize="17sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="8dp"
+                                        android:text="Задание"
+                                        android:textColor="#E9EDF2"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvTaskChev"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:gravity="end"
+                                        android:fontFamily="@font/msr"
+                                        android:text="expand_more"
+                                        android:textColor="#8D99A6"
+                                        android:textSize="18sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvTaskText"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:ellipsize="end"
+                                    android:lineSpacingExtra="3dp"
+                                    android:maxLines="2"
+                                    android:text=""
+                                    android:textColor="#9FABB8"
+                                    android:textSize="13.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvTaskSolution"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_btn_current"
+                                    android:lineSpacingExtra="3dp"
+                                    android:padding="9dp"
+                                    android:text=""
+                                    android:textColor="#E2B763"
+                                    android:textSize="13sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+
+                            <!-- инструкция мастеру -->
+                            <TextView
+                                android:id="@+id/tvTaskMaster"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_btn_current"
+                                android:lineSpacingExtra="3dp"
+                                android:padding="10dp"
+                                android:text=""
+                                android:textColor="#E2B763"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
+
+                            <!-- задержка -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:letterSpacing="0.1"
+                                    android:text="ЗАДЕРЖКА"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+
+                                    <Button
+                                        app:backgroundTint="@null"
+                                        android:id="@+id/btnDelay0"
+                                        android:layout_width="38dp"
+                                        android:layout_height="36dp"
+                                        android:background="@drawable/bg_btn_dark"
+                                        android:padding="0dp"
+                                        android:text="0"
+                                        android:textAllCaps="false"
+                                        android:textColor="#8D99A6"
+                                        android:fontFamily="monospace"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <Button
+                                        app:backgroundTint="@null"
+                                        android:id="@+id/btnDelay10"
+                                        android:layout_width="38dp"
+                                        android:layout_height="36dp"
+                                        android:layout_marginStart="4dp"
+                                        android:background="@drawable/bg_btn_dark"
+                                        android:padding="0dp"
+                                        android:text="10"
+                                        android:textAllCaps="false"
+                                        android:textColor="#8D99A6"
+                                        android:fontFamily="monospace"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <Button
+                                        app:backgroundTint="@null"
+                                        android:id="@+id/btnDelay30"
+                                        android:layout_width="38dp"
+                                        android:layout_height="36dp"
+                                        android:layout_marginStart="4dp"
+                                        android:background="@drawable/bg_btn_dark"
+                                        android:padding="0dp"
+                                        android:text="30"
+                                        android:textAllCaps="false"
+                                        android:textColor="#8D99A6"
+                                        android:fontFamily="monospace"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <Button
+                                        app:backgroundTint="@null"
+                                        android:id="@+id/btnDelayStop"
+                                        android:layout_width="38dp"
+                                        android:layout_height="36dp"
+                                        android:layout_marginStart="4dp"
+                                        android:background="@drawable/bg_btn_dark"
+                                        android:padding="0dp"
+                                        android:text="■"
+                                        android:textAllCaps="false"
+                                        android:textColor="#8D99A6"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <!-- вкладки реплик (иконки) -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/btnRTabGeneral"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="5dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="campaign"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRTabFree"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="5dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="mic"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRTabStop"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="5dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="front_hand"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRTabHints"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="5dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="lightbulb"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRTabBg"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:layout_marginEnd="5dp"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="music_note"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRTabMisc"
+                                    android:layout_width="0dp"
+                                    android:layout_height="34dp"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_btn_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="playlist_play"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="18sp" />
+                            </LinearLayout>
+
+                            <!-- контент вкладок -->
+                            <LinearLayout
+                                android:id="@+id/replyArea"
+                                android:layout_width="match_parent"
+                                android:layout_height="196dp"
+                                android:layout_marginTop="8dp"
+                                android:orientation="vertical" />
+
+                            <!-- поле текста реплики -->
+                            <LinearLayout
+                                android:id="@+id/replyCard"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:minHeight="84dp"
+                                android:background="@drawable/bg_card"
+                                android:orientation="vertical"
+                                android:paddingLeft="12dp"
+                                android:paddingRight="12dp"
+                                android:paddingTop="9dp"
+                                android:paddingBottom="11dp">
+
+                                <TextView
+                                    android:id="@+id/tvReplyCaption"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginBottom="5dp"
+                                    android:letterSpacing="0.1"
+                                    android:text="ТЕКСТ РЕПЛИКИ"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvReplyBody"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:lineSpacingExtra="3dp"
+                                    android:text="Нажмите реплику — здесь появится её текст. Повторное нажатие — воспроизведение."
+                                    android:textColor="#9FABB8"
+                                    android:textSize="13.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </ScrollView>
+
+                    <!-- sticky «Дальше» -->
                     <Button
-                app:backgroundTint="@null"
-                        android:id="@+id/btnStartQuest"
+                        app:backgroundTint="@null"
+                        android:id="@+id/btnSceneNext"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginLeft="16dp"
+                        android:layout_marginRight="16dp"
+                        android:layout_marginBottom="10dp"
                         android:background="@drawable/bg_btn_amber"
-                        android:text="▶  Старт квеста"
+                        android:text="Дальше  →"
                         android:textAllCaps="false"
-                        android:textColor="#1A1508" />
-                </LinearLayout>
-            </ScrollView>
-
-            <!-- ВКЛАДКА ДАШБОРД -->
-            <ScrollView
-                android:id="@+id/tabDash"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:id="@+id/tvDashTimer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:fontFamily="monospace"
-                        android:gravity="center"
-                        android:text="00:00:00"
-                        android:textColor="#EED9A8"
-                        android:textSize="44sp"
+                        android:textColor="#241D0C"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
+                </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvDashDone"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:gravity="center"
-                        android:text="0/3 заданий"
-                        android:textColor="#8D99A6"
-                        android:textSize="14sp" />
+                <!-- ═══ ВКЛАДКА ХОД ═══ -->
+                <ScrollView
+                    android:id="@+id/tabDash"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scrollbars="none"
+                    android:visibility="gone">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:background="@drawable/bg_card"
-                        android:elevation="2dp"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:orientation="vertical"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="14dp">
 
+                        <!-- большой таймер -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:background="@drawable/bg_card"
+                            android:orientation="vertical"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="16dp"
+                            android:paddingTop="18dp"
+                            android:paddingBottom="14dp">
 
                             <TextView
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tvDashTimer"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Фон"
-                                android:textColor="#5E6B78"
-                                android:textSize="11sp" />
+                                android:fontFamily="monospace"
+                                android:gravity="center"
+                                android:text="00:00:00"
+                                android:textColor="#E9EDF2"
+                                android:textSize="40sp"
+                                android:textStyle="bold" />
 
-                            <TextView
-                                android:id="@+id/tvDashBg"
-                                android:layout_width="wrap_content"
+                            <ProgressBar
+                                android:id="@+id/dashProgress"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="5dp"
+                                android:layout_marginTop="12dp"
+                                android:max="100"
+                                android:progress="0"
+                                android:progressDrawable="@drawable/progress_gold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="#B9C3CD"
-                                android:textSize="14sp" />
+                                android:layout_marginTop="8dp"
+                                android:gravity="center"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvDashDone"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Выполнено 0 из 0 заданий · "
+                                    android:textColor="#8D99A6"
+                                    android:textSize="12.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tvDashState"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="готов"
+                                    android:textColor="#7DC98A"
+                                    android:textSize="12.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
                         </LinearLayout>
 
+                        <!-- статус: фон / последняя реплика -->
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1.4"
-                            android:orientation="vertical">
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
 
-                            <TextView
-                                android:layout_width="wrap_content"
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="Последняя реплика"
-                                android:textColor="#5E6B78"
-                                android:textSize="11sp" />
+                                android:layout_marginEnd="5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_card"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="12dp">
 
-                            <TextView
-                                android:id="@+id/tvDashLast"
-                                android:layout_width="wrap_content"
+                                <TextView
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_card_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="music_note"
+                                    android:textColor="#E2B763"
+                                    android:textSize="18sp" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:letterSpacing="0.08"
+                                        android:text="ФОН"
+                                        android:textColor="#8D99A6"
+                                        android:textSize="10.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvDashBg"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="—"
+                                        android:textColor="#E9EDF2"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/btnDashBgStop"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:fontFamily="@font/msr"
+                                    android:text="volume_off"
+                                    android:textColor="#8D99A6"
+                                    android:textSize="19sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textColor="#B9C3CD"
-                                android:textSize="14sp" />
+                                android:layout_marginStart="5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_card"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="12dp">
+
+                                <TextView
+                                    android:layout_width="34dp"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_card_dark"
+                                    android:fontFamily="@font/msr"
+                                    android:gravity="center"
+                                    android:text="record_voice_over"
+                                    android:textColor="#E2B763"
+                                    android:textSize="18sp" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:letterSpacing="0.08"
+                                        android:text="ПОСЛЕДНЯЯ"
+                                        android:textColor="#8D99A6"
+                                        android:textSize="10.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvDashLast"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:singleLine="true"
+                                        android:text="—"
+                                        android:textColor="#E9EDF2"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+                            </LinearLayout>
                         </LinearLayout>
-                    </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
+                        <!-- старт квеста -->
                         <Button
-                app:backgroundTint="@null"
-                            android:id="@+id/btnDashBgStop"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_neutral"
-                            android:text="⏹ Фон выкл"
-                            android:textAllCaps="false"
-                            android:textColor="#D69E9E"
-                            android:textSize="12sp" />
-
-                        <Button
-                app:backgroundTint="@null"
-                            android:id="@+id/btnDashBack"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_neutral"
-                            android:text="↩ К списку сцен"
-                            android:textAllCaps="false"
-                            android:textColor="#E8ECF1"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvDashRepliesHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.12"
-                        android:text="РЕПЛИКИ КВЕСТА"
-                        android:textColor="#5E6B78"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/dashReplies"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </LinearLayout>
-            </ScrollView>
-
-            <!-- ВКЛАДКА СЦЕНЫ -->
-            <ScrollView
-                android:id="@+id/tabScenes"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:letterSpacing="0.12"
-                        android:text="СЦЕНЫ"
-                        android:textColor="#5E6B78"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/scenesContainer"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-
-                    <TextView
-                        android:id="@+id/tvScenesRepliesHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
-                        android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.12"
-                        android:text="БЫСТРЫЕ РЕПЛИКИ · ОБЩИЕ ДЛЯ КВЕСТА"
-                        android:textColor="#5E6B78"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/scenesReplies"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </LinearLayout>
-            </ScrollView>
-
-            <!-- ВКЛАДКА СЦЕНА (управление) -->
-            <ScrollView
-                android:id="@+id/tabScene"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:id="@+id/tvSceneTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.06"
-                        android:text="СЦЕНА"
-                        android:textColor="#EED9A8"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:id="@+id/sceneInfoTabs"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
-
-                        <Button
-                            android:id="@+id/btnTabGeneral"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="4dp"
-                            android:background="@drawable/bg_btn_amber"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="Общее"
-                            android:textAllCaps="false"
-                            android:textColor="#1A1408"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@null" />
-
-                        <Button
-                            android:id="@+id/btnTabMaster"
-                            android:layout_width="0dp"
-                            android:layout_height="38dp"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_card_dark"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="Мастеру"
-                            android:textAllCaps="false"
-                            android:textColor="#6E7B88"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@null" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/sceneGeneralBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvSceneText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_card"
-                        android:elevation="2dp"
-                        android:lineSpacingExtra="4dp"
-                        android:padding="14dp"
-                        android:text=""
-                        android:textColor="#D7DEE5"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:id="@+id/tvSceneSolution"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_card_dark"
-                        android:lineSpacingExtra="3dp"
-                        android:padding="12dp"
-                        android:text=""
-                        android:textColor="#D8B781"
-                        android:textSize="13.5sp"
-                        android:textStyle="italic" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvSceneMaster"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_card_dark"
-                        android:lineSpacingExtra="4dp"
-                        android:padding="14dp"
-                        android:text=""
-                        android:textColor="#C9B98F"
-                        android:textSize="14sp"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <Button
-                app:backgroundTint="@null"
-                            android:id="@+id/btnSceneIntro"
-                            android:layout_width="0dp"
+                            app:backgroundTint="@null"
+                            android:id="@+id/btnStartQuest"
+                            android:layout_width="match_parent"
                             android:layout_height="48dp"
-                            android:layout_weight="1"
+                            android:layout_marginTop="12dp"
                             android:background="@drawable/bg_btn_amber"
-                            android:gravity="center"
-                            android:paddingStart="14dp"
-                            android:text="↺  Вступление"
+                            android:text="▶  Старт квеста"
                             android:textAllCaps="false"
-                            android:textColor="#1A1408"
-                            android:textSize="14sp"
+                            android:textColor="#241D0C"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <Button
-                            android:id="@+id/btnDelay0"
-                            app:backgroundTint="@null"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_card_dark"
-                            android:padding="0dp"
-                            android:text="0"
-                            android:textAllCaps="false"
-                            android:textColor="#EED9A8"
-                            android:textSize="14sp"
+                        <TextView
+                            android:id="@+id/tvPrepHeader"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginBottom="8dp"
+                            android:letterSpacing="0.12"
+                            android:text="ПОДГОТОВКА"
+                            android:textColor="#8D99A6"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
-                        <Button
-                            android:id="@+id/btnDelay10"
-                            app:backgroundTint="@null"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_card_dark"
-                            android:padding="0dp"
-                            android:text="10"
-                            android:textAllCaps="false"
-                            android:textColor="#EED9A8"
-                            android:textSize="14sp"
+                        <LinearLayout
+                            android:id="@+id/prepList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:id="@+id/tvDashRepliesHeader"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginBottom="8dp"
+                            android:letterSpacing="0.12"
+                            android:text="БЫСТРЫЕ РЕПЛИКИ"
+                            android:textColor="#8D99A6"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
-                        <Button
-                            android:id="@+id/btnDelay30"
-                            app:backgroundTint="@null"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_card_dark"
-                            android:padding="0dp"
-                            android:text="30"
-                            android:textAllCaps="false"
-                            android:textColor="#EED9A8"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                        <LinearLayout
+                            android:id="@+id/dashReplies"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
 
-                        <Button
-                            android:id="@+id/btnDelayStop"
-                            app:backgroundTint="@null"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_card_dark"
-                            android:padding="0dp"
-                            android:text="■"
-                            android:textAllCaps="false"
-                            android:textColor="#F2A0A0"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                        <!-- пауза / стоп / рестарт -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                app:backgroundTint="@null"
+                                android:id="@+id/btnPause"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_btn_dark"
+                                android:text="⏸  Пауза"
+                                android:textAllCaps="false"
+                                android:textColor="#E9EDF2"
+                                android:textSize="13sp" />
+
+                            <Button
+                                app:backgroundTint="@null"
+                                android:id="@+id/btnStop"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_btn_fail"
+                                android:text="■  Стоп"
+                                android:textAllCaps="false"
+                                android:textColor="#E0605C"
+                                android:textSize="13sp" />
+
+                            <Button
+                                app:backgroundTint="@null"
+                                android:id="@+id/btnRestart"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_btn_dark"
+                                android:text="⟳  Рестарт"
+                                android:textAllCaps="false"
+                                android:textColor="#8D99A6"
+                                android:textSize="13sp" />
+                        </LinearLayout>
                     </LinearLayout>
+                </ScrollView>
 
-                    <TextView
-                        android:id="@+id/tvFreeHeader"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="8dp"
-                        android:letterSpacing="0.12"
-                        android:text="СВОБОДНЫЕ"
-                        android:textColor="#5E6B78"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                <!-- ═══ ВКЛАДКА ИНФО ═══ -->
+                <ScrollView
+                    android:id="@+id/tabInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scrollbars="none"
+                    android:visibility="gone">
 
                     <LinearLayout
-                        android:id="@+id/freeContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingLeft="16dp"
+                        android:paddingRight="16dp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="16dp">
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="180dp"
+                            android:background="@drawable/bg_card"
+                            android:clipToOutline="true">
+
+                            <ImageView
+                                android:id="@+id/ivInfoPoster"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tvInfoPosterFallback"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/bg_poster"
+                                android:gravity="center"
+                                android:text="◆"
+                                android:textColor="#E2B763"
+                                android:textSize="46sp" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvInfoTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="Квест"
+                            android:textColor="#E9EDF2"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/rowInfoMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="horizontal" />
+
+                        <TextView
+                            android:id="@+id/tvInfoDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_card"
+                            android:lineSpacingExtra="3dp"
+                            android:padding="12dp"
+                            android:text=""
+                            android:textColor="#9FABB8"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </ScrollView>
+            </FrameLayout>
+
+            <!-- нижняя навигация: Консоль | Ход | Инфо -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:background="#191F24"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/navConsole"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/navIconC"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/msr"
+                        android:text="sliders"
+                        android:textColor="#8D99A6"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:id="@+id/navLabelC"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Консоль"
+                        android:textColor="#8D99A6"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navDash"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/navIconD"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/msr"
+                        android:text="monitoring"
+                        android:textColor="#8D99A6"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:id="@+id/navLabelD"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Ход"
+                        android:textColor="#8D99A6"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/navInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/navIconI"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/msr"
+                        android:text="menu_book"
+                        android:textColor="#8D99A6"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:id="@+id/navLabelI"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Инфо"
+                        android:textColor="#8D99A6"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ═══ ШТОРКА СЦЕН ═══ -->
+        <FrameLayout
+            android:id="@+id/scenesSheet"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/sheetDim"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#99101418" />
+
+            <LinearLayout
+                android:id="@+id/sheetPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_marginBottom="58dp"
+                android:background="@drawable/bg_sheet"
+                android:orientation="vertical"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="16dp">
+
+                <View
+                    android:layout_width="36dp"
+                    android:layout_height="4dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="12dp"
+                    android:background="#2EFFFFFF" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Сцены"
+                        android:textColor="#E9EDF2"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSheetCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="· 0 из 0"
+                        android:textColor="#E2B763"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSheetClose"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:fontFamily="@font/msr"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="close"
+                        android:textColor="#8D99A6"
+                        android:textSize="20sp" />
+                </LinearLayout>
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/sheetList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/stopsCol"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical" />
-
-                        <LinearLayout
-                            android:id="@+id/hintsCol"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1.7"
-                            android:orientation="vertical" />
-
-                        <LinearLayout
-                            android:id="@+id/bgCol"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="horizontal">
-
-                        <Button
-                app:backgroundTint="@null"
-                            android:id="@+id/btnSceneOk"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_success"
-                            android:text="✔  Успех"
-                            android:textAllCaps="false"
-                            android:textColor="#A9CF9F"
-                            android:textSize="12sp" />
-
-                        <Button
-                app:backgroundTint="@null"
-                            android:id="@+id/btnSceneFail"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_fail"
-                            android:text="✕  Не успех"
-                            android:textAllCaps="false"
-                            android:textColor="#D69E9E"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <Button
-                app:backgroundTint="@null"
-                        android:id="@+id/btnSceneBack"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:text="← К списку сцен"
-                        android:textAllCaps="false"
-                        android:textColor="#8D99A6" />
-                </LinearLayout>
-            </ScrollView>
+                </ScrollView>
+            </LinearLayout>
         </FrameLayout>
-
-        <!-- нижняя навигация -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:background="#151A1F"
-            android:orientation="horizontal">
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/navHome"
-                style="@style/NavButton"
-                android:drawableTop="@drawable/ic_nav_home"
-                android:drawableTint="#6E7B88"
-                android:drawablePadding="3dp"
-                android:text="Выбор" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/navInfo"
-                style="@style/NavButton"
-                android:drawableTop="@drawable/ic_nav_info"
-                android:drawableTint="#6E7B88"
-                android:drawablePadding="3dp"
-                android:text="Инфо" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/navDash"
-                style="@style/NavButton"
-                android:drawableTop="@drawable/ic_nav_dashboard"
-                android:drawableTint="#6E7B88"
-                android:drawablePadding="3dp"
-                android:text="Дашборд" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/navScenes"
-                style="@style/NavButton"
-                android:drawableTop="@drawable/ic_nav_scenes"
-                android:drawableTint="#6E7B88"
-                android:drawablePadding="3dp"
-                android:text="Сцены" />
-
-            <Button
-                app:backgroundTint="@null"
-                android:id="@+id/navScene"
-                style="@style/NavButton"
-                android:drawableTop="@drawable/ic_nav_scene"
-                android:drawableTint="#6E7B88"
-                android:drawablePadding="3dp"
-                android:text="Сцена" />
-        </LinearLayout>
-    </LinearLayout>
+    </FrameLayout>
 
     <!-- ═══ НАСТРОЙКИ ЗВУКА ═══ -->
     <LinearLayout
@@ -1006,7 +1315,7 @@
                     android:layout_height="wrap_content"
                     android:paddingTop="8dp"
                     android:text="Звук"
-                    android:textColor="#E8ECF1"
+                    android:textColor="#E9EDF2"
                     android:textSize="19sp"
                     android:textStyle="bold" />
 
@@ -1016,7 +1325,7 @@
                     android:paddingTop="2dp"
                     android:paddingBottom="10dp"
                     android:text="Фон и реплики можно вывести на разные устройства. Подходят подключённые Bluetooth-колонки и наушники."
-                    android:textColor="#5E6B78"
+                    android:textColor="#8D99A6"
                     android:textSize="12.5sp" />
 
                 <TextView
@@ -1087,7 +1396,7 @@
                     android:layout_height="wrap_content"
                     android:paddingBottom="6dp"
                     android:text="Нажмите на действие, затем кнопку на пульте — она сработает, даже когда телефон в руках у команды. Долгое нажатие на действие — сброс привязки."
-                    android:textColor="#5E6B78"
+                    android:textColor="#8D99A6"
                     android:textSize="12sp" />
 
                 <LinearLayout
@@ -1103,7 +1412,7 @@
                     android:layout_height="wrap_content"
                     android:paddingTop="8dp"
                     android:text=""
-                    android:textColor="#EED9A8"
+                    android:textColor="#E2B763"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -1120,22 +1429,22 @@
                 app:backgroundTint="@null"
                 android:id="@+id/btnChangeFolder"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_dark"
                 android:text="📂  Сменить папку"
                 android:textAllCaps="false"
-                android:textColor="#D7DEE5" />
+                android:textColor="#E9EDF2" />
 
             <Button
                 app:backgroundTint="@null"
                 android:id="@+id/btnSettingsBack"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_btn_neutral"
+                android:background="@drawable/bg_btn_dark"
                 android:text="← Назад"
                 android:textAllCaps="false"
                 android:textColor="#8D99A6" />
