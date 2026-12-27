@@ -531,12 +531,17 @@ class MainActivity : AppCompatActivity() {
         renderBgToggle()
     }
 
-    /** Иконка паузы/плей фона в шапке (трогается из 500мс-тика). */
+    /** Иконка паузы/плей фона в шапке (трогается из 500мс-тика). Без фона — серые и некликабельные. */
     private fun renderBgToggle() {
         val b = findViewById<TextView>(R.id.btnBgToggle)
+        val sb = findViewById<SeekBar>(R.id.sbBgVolume)
         val hasBg = engine.currentBgFile != null
         b.text = if (engine.isBgPlaying) "pause" else "play_arrow"
-        b.alpha = if (hasBg) 1f else 0.4f
+        b.isEnabled = hasBg
+        sb.isEnabled = hasBg
+        val a = if (hasBg) 1f else 0.35f
+        b.alpha = a
+        sb.alpha = a
     }
 
     private fun renderTimerState() {
