@@ -1477,7 +1477,9 @@ class MainActivity : AppCompatActivity() {
             row.layoutParams = rlp
 
             val n = TextView(this)
-            n.text = (if (task.num in 1..9) "0" else "") + task.num
+            // дубль номеров: если номер уже в названии («1. …», «2) …», «3 — …»), префикс не рисуем
+            val nameHasNum = Regex("^\\s*\\d+\\s*[.):\u2014\u2013-]?\\s*").containsMatchIn(task.name)
+            n.text = if (nameHasNum) "" else (if (task.num in 1..9) "0" else "") + task.num
             n.textSize = 12f
             n.typeface = android.graphics.Typeface.MONOSPACE
             n.setTextColor(Color.parseColor(DIM))
