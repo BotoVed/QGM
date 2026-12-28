@@ -730,7 +730,15 @@ class MainActivity : AppCompatActivity() {
         engine.stopAll()
         store.openDoc(dir)
         activeQuestUri = dir.uri.toString()
-        quest = store.loadQuest()
+        quest = try {
+            store.loadQuest()
+        } catch (e: Exception) {
+            showScreen(screenPicker)
+            findViewById<TextView>(R.id.tvPickerEmpty).visibility = View.VISIBLE
+            findViewById<TextView>(R.id.tvPickerEmpty).text =
+                "quest.json не прошёл проверку:\n${e.message}\n\nИсправьте файл или переимпортируйте пакет."
+            return
+        }
         val q = quest
         if (q == null || q.tasks.isEmpty()) {
             showScreen(screenPicker)
@@ -1651,7 +1659,11 @@ class MainActivity : AppCompatActivity() {
     /** Автозапуск фоновой дорожки по умолчанию (или первой доступной). Фон зациклен. */
     private fun setupBgForScene(audio: AudioSet) {
         val tracks = listOf(audio.bg.calm, audio.bg.tense, audio.bg.active).filterNotNull()
-        if (tracks.isEmpty()) return
+        // нет дорожек (в т.ч. "bg": null) — тишина: гасим любой играющий фон
+        if (tracks.isEmpty()) {
+            engine.stopBg()
+            return
+        }
         var idx = when (audio.defaultBg) {
             "calm" -> audio.bg.calm?.let { t -> tracks.indexOfFirst { it.file == t.file } }
             "tense" -> audio.bg.tense?.let { t -> tracks.indexOfFirst { it.file == t.file } }

@@ -45,7 +45,7 @@ class QuestStore(private val context: Context) {
         }
     }
 
-    /** Прочитать и распарсить quest.json. null, если файла нет или он битый. */
+    /** Прочитать и распарсить quest.json. null, если файла нет; битый/невалидный — исключение с путями полей. */
     fun loadQuest(): Quest? {
         val jsonUri = fileIndex["quest.json"] ?: return null
         val text = try {
@@ -53,11 +53,7 @@ class QuestStore(private val context: Context) {
         } catch (e: Exception) {
             return null
         } ?: return null
-        return try {
-            QuestParser.parse(text)
-        } catch (e: Exception) {
-            null
-        }
+        return QuestParser.parse(text)
     }
 
     fun resolve(fileName: String?): Uri? {

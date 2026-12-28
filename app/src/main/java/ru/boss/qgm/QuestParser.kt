@@ -52,15 +52,80 @@ data class Quest(
 
 object QuestParser {
 
+    /** Ошибка разбора с путём поля (для валидации v2): "tasks[2].audio.bg: …" */
+    class ValidationException(message: String) : Exception(message)
+
+    private class VCtx {
+        val errors = ArrayList<String>()
+        fun err(path: String, msg: String) { errors.add("$path: $msg") }
+        fun hasErrors() = errors.isNotEmpty()
+        fun summary() = errors.joinToString("; ")
+    }
+
+    private val KNOWN_BG_KEYS = setOf("calm", "tense", "active")
+
+    private fun isBadPath(p: String) =
+        p.isEmpty() || p.startsWith('/') || p.contains("..") || p.contains(':') || p.contains("\\\\") ||
+            android.util.Patterns.WEB_URL.matcher(p).matches()
+
+    private fun checkRef(v: JSONObject?, path: String, ctx: VCtx) {
+        if (v == null) return
+        val file = v.optString("file", "")
+        if (isBadPath(file)) ctx.err(path, "некорректный путь файла: '$file'")
+        if (v.optString("label", "").isEmpty()) ctx.err(path, "пустой label")
+    }
+
+    private fun checkAudioSet(o: JSONObject?, path: String, ctx: VCtx) {
+        if (o == null) return
+        for (key in listOf("intro", "success", "fail")) {
+            val v = o.opt(key) ?: continue
+            when (v) {
+                is JSONObject -> checkRef(v, "$path.$key", ctx)
+                JSONObject.NULL -> {}
+                else -> ctx.err("$path.$key", "ожидается объект или null")
+            }
+        }
+        for (key in listOf("hints", "stop", "misc", "free")) {
+            val arr = o.optJSONArray(key) ?: continue
+            for (i in 0 until arr.length()) {
+                val v = arr.get(i)
+                if (v is JSONObject) checkRef(v, "$path.$key[$i]", ctx)
+                else ctx.err("$path.$key[$i]", "ожидается объект")
+            }
+        }
+        val bg = o.opt("bg") ?: return
+        when (bg) {
+            is String -> if (bg.lowercase() !in KNOWN_BG_KEYS) ctx.err("$path.bg", "селектор должен быть calm|tense|active, а не '$bg'")
+            is JSONObject -> {
+                for (k in bg.keys()) if (k !in KNOWN_BG_KEYS) ctx.err("$path.bg", "неизвестный ключ '$k'")
+                for (k in KNOWN_BG_KEYS) bg.optJSONObject(k)?.let { checkRef(it, "$path.bg.$k", ctx) }
+            }
+            JSONObject.NULL -> {}
+            else -> ctx.err("$path.bg", "ожидается строка-селектор, объект-карта или null")
+        }
+    }
+
     fun parse(jsonText: String): Quest {
         val root = JSONObject(jsonText)
+        // версия формата: 2 — ожидаемая; отсутствует — допускаем (наследие v1); другое число — понятная ошибка
+        if (root.has("formatVersion")) {
+            val ver = root.optInt("formatVersion", -1)
+            if (ver != 2) throw ValidationException("Неизвестная версия формата квеста: $ver (ожидается 2)")
+        }
+        val ctx = VCtx()
+        if (root.optString("title", "").isEmpty()) ctx.err("title", "пустой title")
+        checkAudioSet(root.optJSONObject("audio"), "audio", ctx)
         val globalAudio = parseAudioSet(root.optJSONObject("audio") ?: JSONObject())
 
         val tasksJson = root.optJSONArray("tasks") ?: JSONArray()
+        if (tasksJson.length() == 0) ctx.err("tasks", "пустой список заданий")
         val tasks = ArrayList<Task>(tasksJson.length())
         for (i in 0 until tasksJson.length()) {
             val t = tasksJson.getJSONObject(i)
             val override = t.optJSONObject("audio")
+            if (t.optString("name", "").isEmpty()) ctx.err("tasks[$i].name", "пустое name")
+            if (t.optString("text", "").isEmpty()) ctx.err("tasks[$i].text", "пустой text")
+            checkAudioSet(override, "tasks[$i].audio", ctx)
             val audio = mergeAudio(globalAudio, override)
             tasks.add(
                 Task(
@@ -74,6 +139,7 @@ object QuestParser {
                 )
             )
         }
+        if (ctx.hasErrors()) throw ValidationException(ctx.summary())
         return Quest(
             title = root.optString("title", "Квест"),
             cover = root.optString("cover", "").takeIf { it.isNotEmpty() },
@@ -119,16 +185,18 @@ object QuestParser {
         val globalBg = global.bg
         var bg = globalBg
         var defaultBg: String? = null
-        when (val bgVal = override.opt("bg")) {
+        // "bg": null — явное отключение фона (не наследовать глобальный);
+        // на Android JSONObject.NULL — обычный Object, поэтому проверяем isNull()
+        if (override.isNull("bg")) {
+            bg = BgTracks(null, null, null)
+        } else when (val bgVal = override.opt("bg")) {
             // "bg": "tense" — фон по умолчанию сцены (фолбэк — глобальный)
             is String -> defaultBg = listOf("calm", "tense", "active").firstOrNull { it == bgVal.lowercase() }
-            is JSONObject -> {
-                bg = BgTracks(
-                    calm = parseRef(bgVal.opt("calm")) ?: globalBg.calm,
-                    tense = parseRef(bgVal.opt("tense")) ?: globalBg.tense,
-                    active = parseRef(bgVal.opt("active")) ?: globalBg.active,
-                )
-            }
+            is JSONObject -> bg = BgTracks(
+                calm = parseRef(bgVal.opt("calm")) ?: globalBg.calm,
+                tense = parseRef(bgVal.opt("tense")) ?: globalBg.tense,
+                active = parseRef(bgVal.opt("active")) ?: globalBg.active,
+            )
         }
         return AudioSet(
             hints = if (override.has("hints")) parseRefs(override.optJSONArray("hints")) else global.hints,
