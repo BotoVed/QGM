@@ -1648,19 +1648,24 @@ class MainActivity : AppCompatActivity() {
         resetReplyText()
     }
 
-    /** sticky «Дальше»: фиксирует сцену выполненной (если есть успех) и выходит из неё.
-     *  Успех играется СРАЗУ (без отложки), фон звучит до конца сообщения; выход из сцены — по завершении реплики. */
+    /** sticky «Дальше»: завершает текущую сцену (успех — сразу, без отложки; фон до конца реплики)
+     *  и СРАЗУ запускает следующую по порядку; после последней — выход к выбору сцен. */
     private fun onSceneNext() {
         val q = quest ?: return
         val task = q.tasks.firstOrNull { it.id == currentTaskId } ?: return
+        val next = q.tasks.getOrNull(q.tasks.indexOfFirst { it.id == task.id } + 1)
         val ref = task.audio.success
 
-        fun finishScene() {
-            currentTaskId = null
-            renderScene(null)   // глушит фон и сбрасывает пенданги вне сцены
-            renderScenes()
-            renderDash()
-            openSheet()
+        fun enterNext() {
+            if (next != null) {
+                startScene(next)
+            } else {
+                currentTaskId = null
+                renderScene(null)   // глушит фон и сбрасывает пенданги вне сцены
+                renderScenes()
+                renderDash()
+                openSheet()
+            }
         }
 
         if (ref != null) {
@@ -1674,13 +1679,13 @@ class MainActivity : AppCompatActivity() {
             saveProgress()
             // старые fx глушим, чтобы их завершение не триггернуло выход раньше времени
             engine.stopFx()
-            engine.onFxComplete = { runOnUiThread { finishScene() } }
+            engine.onFxComplete = { runOnUiThread { enterNext() } }
             if (!playNow(ref)) {
                 engine.onFxComplete = null
-                finishScene()
+                enterNext()
             }
         } else {
-            finishScene()
+            enterNext()
         }
     }
 
@@ -1960,6 +1965,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun playNow(ref: AudioRef): Boolean {
         val uri = store.resolve(ref.file) ?: return false
+        // реплика успеха/не-успеха фиксирует сцену как завершённую (отметка + время) —
+        // в т.ч. с пульта; сцена при этом не покидается (мастер уходит вручную)
+        quest?.tasks?.firstOrNull { t ->
+            t.id == currentTaskId && (t.audio.success?.file == ref.file || t.audio.fail?.file == ref.file)
+        }?.let { t ->
+            if (t.id !in done) {
+                done.add(t.id)
+                if (sceneStartWall > 0L) {
+                    val add = System.currentTimeMillis() - sceneStartWall
+                    if (add > 0) sceneTimes.merge(t.id, add, Long::plus)
+                }
+                sceneStartWall = 0L
+                saveProgress()
+                renderDash()
+            }
+        }
         lastPlayed = ref.label
         lastIsBg = false
         playingFile = ref.file

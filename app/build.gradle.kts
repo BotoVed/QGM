@@ -11,8 +11,8 @@ android {
         applicationId = "ru.boss.qgm"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.4.2"
+        versionCode = 19
+        versionName = "1.4.3"
     }
 
     buildTypes {
