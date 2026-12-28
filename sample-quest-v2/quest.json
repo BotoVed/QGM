@@ -1,0 +1,83 @@
+{
+  "formatVersion": 2,
+  "title": "Тестовый квест v2",
+  "description": "Тестовый пакет для проверки плеера: покрывает семантику v2 — prep-чеклист, null-ссылки, bg-селектор, карту bg, глушение категорий []. Все аудио — синтетические тона.",
+  "durationMin": 15,
+  "players": "2–5",
+  "prep": [
+    { "text": "Раздать игрокам вход в комнату", "hint": "Код — 0000" },
+    { "text": "Включить колонку на среднюю громкость" },
+    { "text": "Погасить верхний свет" }
+  ],
+  "audio": {
+    "intro": { "file": "audio/r_intro1.wav", "label": "Вступление" },
+    "success": { "file": "audio/r_ok1.wav", "label": "Успех" },
+    "fail": { "file": "audio/r_fail1.wav", "label": "Не успех" },
+    "hints": [
+      { "file": "audio/r_hint1.wav", "label": "Подсказка 1" },
+      { "file": "audio/r_hint2.wav", "label": "Подсказка 2" },
+      { "file": "audio/r_hint3.wav", "label": "Подсказка 3" }
+    ],
+    "stop": [
+      { "file": "audio/r_stop1.wav", "label": "Стоп 1" },
+      { "file": "audio/r_stop2.wav", "label": "Стоп 2" },
+      { "file": "audio/r_stop3.wav", "label": "Стоп 3" }
+    ],
+    "misc": [
+      { "file": "audio/r_misc1.wav", "label": "День ускользает" },
+      { "file": "audio/r_misc2.wav", "label": "Все здесь? Хорошо" }
+    ],
+    "free": [
+      { "file": "audio/r_free1.wav", "label": "Свободная 1" },
+      { "file": "audio/r_free2.wav", "label": "Свободная 2" }
+    ],
+    "bg": {
+      "calm": { "file": "audio/bg_calm.wav", "label": "Спокойный" },
+      "tense": { "file": "audio/bg_tense.wav", "label": "Тревожный" },
+      "active": { "file": "audio/bg_active.wav", "label": "Активный" }
+    }
+  },
+  "tasks": [
+    {
+      "num": 1,
+      "name": "1. Первый контакт",
+      "text": "Найдите способ связаться с штабом. В комнате три устройства, только одно из них настоящее.",
+      "solution": "Настоящее устройство — то, что гудит 50 Гц: трансформатор под столом.",
+      "master": "bg-селектор: «tense» — при старте сцены автоматически включится общий тревожный фон.\nУспех ЗАГЛУШЕН (null): кнопки «Успех» нет — используется «Дальше».",
+      "audio": {
+        "intro": { "file": "audio/r_intro2.wav", "label": "Связь установлена?" },
+        "success": null,
+        "bg": "tense"
+      }
+    },
+    {
+      "num": 2,
+      "name": "2. Тишина в эфире",
+      "text": "Второй передатчик спрятан среди проводов. Найдите его, не задев сигнализацию.",
+      "solution": "Передатчик в вентиляционной шахте за картиной.",
+      "master": "bg: null — сцена БЕЗ фона (тишина, общий фон глохнет).\nhints: [] — общие подсказки отключены целиком.",
+      "audio": {
+        "bg": null,
+        "hints": [],
+        "fail": { "file": "audio/r_fail2.wav", "label": "Сигнализация!" }
+      }
+    },
+    {
+      "num": 3,
+      "name": "3. Своя волна",
+      "text": "Настройте передатчик на частоту штаба и передайте кодовое слово.",
+      "solution": "Кодовое слово — «Рассвет».",
+      "master": "Собственная карта bg заменяет общую целиком: только «own» и «storm».\n«Стоп фон» гасит любой.",
+      "audio": {
+        "bg": {
+          "calm": { "file": "audio/bg_own1.wav", "label": "Свой фон" },
+          "active": { "file": "audio/bg_own2.wav", "label": "Шторм" }
+        },
+        "success": { "file": "audio/r_ok2.wav", "label": "Принято, штаб" }
+      }
+    }
+  ],
+  "additional": [
+    { "file": "audio/r_misc1.wav", "label": "Запасной тон (для монтажа)" }
+  ]
+}
