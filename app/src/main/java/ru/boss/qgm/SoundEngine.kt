@@ -26,6 +26,8 @@ class SoundEngine(private val appContext: Context) {
 
     /** Одноразовый колбэк завершения fx-дорожки (например, успех на «Дальше»). */
     @Volatile var onFxComplete: (() -> Unit)? = null
+    /** Конец ЛЮБОЙ fx-реплики (для UI: сброс «ИГРАЕТ»); не путать с onFxComplete («Дальше»). */
+    @Volatile var onFxEnded: (() -> Unit)? = null
 
     /** Предпочитаемые устройства вывода: фон и реплики могут идти в разные. */
     @Volatile var bgRoute: android.media.AudioDeviceInfo? = null
@@ -131,6 +133,7 @@ class SoundEngine(private val appContext: Context) {
                 p.setOnCompletionListener {
                     runCatching { p.release() }
                     fxPlayers.remove(p)
+                    onFxEnded?.let { cb -> cb() }
                     onFxComplete?.let { cb ->
                         onFxComplete = null
                         cb()

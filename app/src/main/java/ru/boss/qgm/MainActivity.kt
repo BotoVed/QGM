@@ -262,6 +262,16 @@ class MainActivity : AppCompatActivity() {
         router = AudioRouter(this)
         keyMap = KeyMapStore(this)
 
+        // конец реплики → сброс «ИГРАЕТ» и подсветки строки
+        engine.onFxEnded = {
+            runOnUiThread {
+                playingFile = null
+                renderReplyArea()
+                findViewById<TextView>(R.id.tvReplyCaption).text = "ТЕКСТ РЕПЛИКИ"
+                findViewById<View>(R.id.replyCard).background = getDrawable(R.drawable.bg_card)
+            }
+        }
+
         // применить сохранённые маршруты
         engine.bgRoute = router.resolve(router.selectedSignature(true))
         engine.fxRoute = router.resolve(router.selectedSignature(false))
