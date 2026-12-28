@@ -1635,11 +1635,21 @@ class MainActivity : AppCompatActivity() {
         resetReplyText()
     }
 
-    /** sticky «Дальше»: фиксирует сцену как выполненную (если есть успех) и выходит из неё. */
+    /** sticky «Дальше»: фиксирует сцену выполненной (если есть успех) и выходит из неё.
+     *  Успех играется СРАЗУ (без отложки), фон звучит до конца сообщения; выход из сцены — по завершении реплики. */
     private fun onSceneNext() {
         val q = quest ?: return
         val task = q.tasks.firstOrNull { it.id == currentTaskId } ?: return
         val ref = task.audio.success
+
+        fun finishScene() {
+            currentTaskId = null
+            renderScene(null)   // глушит фон и сбрасывает пенданги вне сцены
+            renderScenes()
+            renderDash()
+            openSheet()
+        }
+
         if (ref != null) {
             done.add(task.id)
             // сцена завершена — фиксируем её время
@@ -1649,13 +1659,16 @@ class MainActivity : AppCompatActivity() {
             }
             sceneStartWall = 0L
             saveProgress()
-            playFx(ref, null)
+            // старые fx глушим, чтобы их завершение не триггернуло выход раньше времени
+            engine.stopFx()
+            engine.onFxComplete = { runOnUiThread { finishScene() } }
+            if (!playNow(ref)) {
+                engine.onFxComplete = null
+                finishScene()
+            }
+        } else {
+            finishScene()
         }
-        currentTaskId = null
-        renderScene(null)
-        renderScenes()
-        renderDash()
-        openSheet()
     }
 
     // ---------- Реплики: ряды + двухшаговый запуск ----------

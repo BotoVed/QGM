@@ -24,6 +24,9 @@ class SoundEngine(private val appContext: Context) {
     private var bgPlayer: MediaPlayer? = null          // трогаем только на executor
     private val fxPlayers = ArrayList<MediaPlayer>()   // только на executor
 
+    /** Одноразовый колбэк завершения fx-дорожки (например, успех на «Дальше»). */
+    @Volatile var onFxComplete: (() -> Unit)? = null
+
     /** Предпочитаемые устройства вывода: фон и реплики могут идти в разные. */
     @Volatile var bgRoute: android.media.AudioDeviceInfo? = null
     @Volatile var fxRoute: android.media.AudioDeviceInfo? = null
@@ -128,6 +131,10 @@ class SoundEngine(private val appContext: Context) {
                 p.setOnCompletionListener {
                     runCatching { p.release() }
                     fxPlayers.remove(p)
+                    onFxComplete?.let { cb ->
+                        onFxComplete = null
+                        cb()
+                    }
                 }
                 fxPlayers.add(p)
             } catch (e: Exception) {
