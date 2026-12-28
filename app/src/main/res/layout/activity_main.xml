@@ -998,7 +998,7 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- старт квеста -->
+                        <!-- старт квеста / выбор сцены -->
                         <Button
                             app:backgroundTint="@null"
                             android:id="@+id/btnStartQuest"
@@ -1011,6 +1011,20 @@
                             android:textColor="#241D0C"
                             android:textSize="15sp"
                             android:textStyle="bold" />
+
+                        <Button
+                            app:backgroundTint="@null"
+                            android:id="@+id/btnPickScene"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_btn_amber"
+                            android:text="☰  Выбрать сцену"
+                            android:textAllCaps="false"
+                            android:textColor="#241D0C"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/tvPrepHeader"
@@ -1326,7 +1340,7 @@
                         android:id="@+id/navLabelD"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ход"
+                        android:text="Сцены"
                         android:textColor="#8D99A6"
                         android:textSize="10sp"
                         android:textStyle="bold" />

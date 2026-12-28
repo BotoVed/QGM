@@ -150,6 +150,7 @@ class SoundEngine(private val appContext: Context) {
     }
 
     private fun stopFxInternal() {
+        onFxComplete = null   // подвешенный колбэк «Дальше» не должен срабатывать от чужого fx
         for (p in fxPlayers) {
             runCatching { if (p.isPlaying) p.stop() }
             runCatching { p.release() }

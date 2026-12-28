@@ -82,7 +82,8 @@ class MainActivity : AppCompatActivity() {
     private class Pending(
         val ref: AudioRef,
         var src: View?,
-        var remain: Int
+        var remain: Int,
+        val taskId: String?
     ) {
         var cancelled = false
     }
@@ -135,7 +136,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun schedulePending(ref: AudioRef, src: View?) {
-        val p = Pending(ref, src, delaySeconds)
+        val p = Pending(ref, src, delaySeconds, currentTaskId)
         pendings.add(p)
         renderPendingText(p)
         renderDelaySelector()
@@ -147,6 +148,8 @@ class MainActivity : AppCompatActivity() {
                     pendings.remove(p)
                     restorePendingText(p)
                     renderDelaySelector()
+                    // сцена уже сменилась — реплика чужой сцены не нужна (гонка с переключением)
+                    if (p.taskId != null && p.taskId != currentTaskId) return
                     playNow(p.ref)
                 } else {
                     renderPendingText(p)
@@ -305,6 +308,7 @@ class MainActivity : AppCompatActivity() {
             pendingModalDir?.let { confirmDeleteQuest(it) }
         }
         findViewById<Button>(R.id.btnStartQuest).setOnClickListener { startQuest() }
+        findViewById<Button>(R.id.btnPickScene).setOnClickListener { openSheet() }
 
         findViewById<Button>(R.id.btnPause).setOnClickListener { togglePause() }
         findViewById<Button>(R.id.btnStop).setOnClickListener { stopQuest() }
@@ -587,9 +591,10 @@ class MainActivity : AppCompatActivity() {
         currentTaskId = null
         renderTimerState()
         renderDash()
-        showTab("console")
-        openSheet()
-        Toast.makeText(this, "Квест запущен — время пошло", Toast.LENGTH_SHORT).show()
+        // первая сцена запускается сразу; вкладка — «Сцены»
+        quest?.tasks?.minByOrNull { it.num }?.let { startScene(it) }
+        showTab("dash")
+        Toast.makeText(this, "Квест запущен — первая сцена готова", Toast.LENGTH_SHORT).show()
     }
 
     private fun togglePause() {
@@ -735,6 +740,11 @@ class MainActivity : AppCompatActivity() {
         renderScenes()
         renderDash()
         showTab("info")
+        // квест не закончен — сразу к выбору сцены
+        if (done.size < q.tasks.size) {
+            showTab("dash")
+            openSheet()
+        }
     }
 
     // ---------- Пикер: плитки квестов + модалка ----------
@@ -1218,10 +1228,13 @@ class MainActivity : AppCompatActivity() {
         renderStartButton()
     }
 
-    /** «Старт квеста» виден только до старта (или после ■-остановки — как «начать заново»). */
+    /** «Старт квеста» виден только до старта (или после ■-остановки — как «начать заново»);
+     *  «Выбрать сцену» — наоборот, только пока квест идёт (иначе на вкладке не в чем продолжить). */
     private fun renderStartButton() {
         val btn = findViewById<Button>(R.id.btnStartQuest)
         btn.visibility = if (questStarted && !stopped) View.GONE else View.VISIBLE
+        val pick = findViewById<Button>(R.id.btnPickScene)
+        pick.visibility = if (questStarted && !stopped) View.VISIBLE else View.GONE
     }
 
     // ---------- СТАТИСТИКА (вкладка «Инфо») ----------
