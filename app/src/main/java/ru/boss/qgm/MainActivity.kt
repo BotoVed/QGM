@@ -667,7 +667,8 @@ class MainActivity : AppCompatActivity() {
     private fun pickZip() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/zip"
+            // пакеты квестов — файлы .qgm (внутри zip); провайдеры отдают их без стандартного mime
+            type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
         }
         startActivityForResult(intent, REQ_ZIP)
@@ -1075,8 +1076,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun unzipTo(coverRoot: DocumentFile, zipUri: Uri): Int {
-        val zipName = queryDisplayName(zipUri) ?: "quest.zip"
-        val base = zipName.removeSuffix(".zip").removeSuffix(".ZIP").ifBlank { "quest" }
+        val zipName = queryDisplayName(zipUri) ?: "quest.qgm"
+        val base = zipName.removeSuffix(".zip").removeSuffix(".ZIP")
+            .removeSuffix(".qgm").removeSuffix(".QGM").removeSuffix(".Qgm").ifBlank { "quest" }
         var dirName = base
         var n = 2
         while (coverRoot.findDir(dirName) != null) { dirName = "$base ($n)"; n++ }
@@ -1101,8 +1103,13 @@ class MainActivity : AppCompatActivity() {
                     }
                     val fileName = rel.substringAfterLast("/")
                     val mime = mimeFor(fileName)
-                    dir.createFile(mime, fileName)?.let {
-                        contentResolver.openOutputStream(it.uri)?.use { out -> zip.copyTo(out) }
+                    dir.createFile(mime, fileName)?.let { created ->
+                        // некоторые SAF-провайдеры добавляют к имени расширение из mime
+                        // (quest.json -> quest.json.json); приводим к исходному имени до записи
+                        if (created.name != null && created.name != fileName) {
+                            created.renameTo(fileName)
+                        }
+                        contentResolver.openOutputStream(created.uri)?.use { out -> zip.copyTo(out) }
                         count++
                     }
                     zip.closeEntry()
