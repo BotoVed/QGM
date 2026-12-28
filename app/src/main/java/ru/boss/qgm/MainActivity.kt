@@ -1845,7 +1845,13 @@ class MainActivity : AppCompatActivity() {
         }
         for (s in specs) {
             val row = makeReplyRow(s.num, s.label, s.glyph, s.red)
-            row.setOnClickListener { onReplyTap(s.ref, row, s.red) }
+            if (store.resolve(s.ref.file) == null) {
+                // файла нет в пакете — строка серая и неактивная
+                row.alpha = 0.38f
+                row.isEnabled = false
+            } else {
+                row.setOnClickListener { onReplyTap(s.ref, row, s.red) }
+            }
             styleRowState(row, s.ref.file, s.red)
             area.addView(row)
             rowsByFile[s.ref.file] = row
@@ -1868,16 +1874,22 @@ class MainActivity : AppCompatActivity() {
         }
         for (ref in tracks) {
             val row = makeReplyRow("", ref.label, "music_note", false)
+            val missing = store.resolve(ref.file) == null
+            if (missing) {
+                row.alpha = 0.38f
+                row.isEnabled = false
+            } else {
+                row.setOnClickListener {
+                    // ручной выбор фона
+                    playBg(ref)
+                    renderReplyArea()
+                }
+            }
             val active = engine.currentBgFile == ref.file
             if (active) {
                 row.background = roundBg(GOLD_SOFT, GOLD_LINE, 1.5f, 12f)
                 row.labelView.setTextColor(Color.parseColor(GOLD))
                 row.iconView.setTextColor(Color.parseColor(GOLD))
-            }
-            row.setOnClickListener {
-                // ручной выбор фона
-                playBg(ref)
-                renderReplyArea()
             }
             area.addView(row)
             rowsByFile[ref.file] = row
@@ -1909,7 +1921,12 @@ class MainActivity : AppCompatActivity() {
         val q = quest ?: return
         for ((i, ref) in q.audio.misc.withIndex()) {
             val row = makeReplyRow("${i + 1}", ref.label, "schedule", false)
-            row.setOnClickListener { playFx(ref, row) }
+            if (store.resolve(ref.file) == null) {
+                row.alpha = 0.38f
+                row.isEnabled = false
+            } else {
+                row.setOnClickListener { playFx(ref, row) }
+            }
             container.addView(row)
         }
     }
@@ -1973,7 +1990,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun playNow(ref: AudioRef): Boolean {
-        val uri = store.resolve(ref.file) ?: return false
+        val uri = store.resolve(ref.file)
+        if (uri == null) {
+            // файла нет в пакете: для тапа по серой кнопке не бывает, но бывает с пульта —
+            // объясняем вместо тихого молчания
+            Toast.makeText(this, "Файл отсутствует в пакете: ${ref.file}", Toast.LENGTH_SHORT).show()
+            return false
+        }
         // реплика успеха/не-успеха фиксирует сцену как завершённую (отметка + время) —
         // в т.ч. с пульта; сцена при этом не покидается (мастер уходит вручную)
         quest?.tasks?.firstOrNull { t ->
