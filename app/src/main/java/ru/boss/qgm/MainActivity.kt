@@ -589,6 +589,7 @@ class MainActivity : AppCompatActivity() {
         elapsedBase = 0
         startAt = System.currentTimeMillis()
         currentTaskId = null
+        cancelAllPendings()   // чистый старт: никаких отсчётов от прошлой сессии
         renderTimerState()
         renderDash()
         // первая сцена запускается сразу; вкладка — «Сцены»
@@ -609,13 +610,14 @@ class MainActivity : AppCompatActivity() {
         renderTimerState()
     }
 
-    /** Стоп: полностью останавливает квест (время + звук). */
+    /** Стоп: полностью останавливает квест (время + звук + отложенные реплики). */
     private fun stopQuest() {
         if (!questStarted) return
         if (!paused) elapsedBase += System.currentTimeMillis() - startAt
         paused = true
         stopped = true
         engine.stopAll()
+        cancelAllPendings()   // иначе отсчёт дотикает и реплика сыграет в новой сессии квеста
         renderTimerState()
         Toast.makeText(this, "Квест остановлен", Toast.LENGTH_SHORT).show()
     }
