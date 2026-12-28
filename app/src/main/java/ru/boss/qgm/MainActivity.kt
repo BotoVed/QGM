@@ -209,6 +209,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var lastTickAt = 0L
+    private var lastSessionSaveAt = 0L
     private val tickRunnable = object : Runnable {
         override fun run() {
             val now = System.currentTimeMillis()
@@ -217,6 +218,11 @@ class MainActivity : AppCompatActivity() {
             if (gap > 3000) Log.w("QGM", "UI froze for ${gap}ms — touch dead until resume?")
             renderTimer()
             if (tabViews["info"]?.visibility == View.VISIBLE) updateStatsLive()
+            // снапшот сессии для переживания убитого процесса — раз в 10 секунд, пока квест идёт
+            if (questStarted && now - lastSessionSaveAt > 10_000) {
+                lastSessionSaveAt = now
+                activeQuestUri?.let { progress.saveSession(it, started = true, running = !paused && !stopped, stopped = stopped, elapsed = elapsedMs(), taskId = currentTaskId) }
+            }
             uiHandler.postDelayed(this, 500)
         }
     }
@@ -602,6 +608,7 @@ class MainActivity : AppCompatActivity() {
         cancelAllPendings()   // чистый старт: никаких отсчётов от прошлой сессии
         renderTimerState()
         renderDash()
+        saveProgress()
         // первая сцена запускается сразу; вкладка — «Сцены»
         quest?.tasks?.minByOrNull { it.num }?.let { startScene(it) }
         showTab("dash")
@@ -618,6 +625,7 @@ class MainActivity : AppCompatActivity() {
             elapsedBase += System.currentTimeMillis() - startAt
         }
         renderTimerState()
+        saveProgress()
     }
 
     /** Стоп: полностью останавливает квест (время + звук + отложенные реплики). */
@@ -629,6 +637,7 @@ class MainActivity : AppCompatActivity() {
         engine.stopAll()
         cancelAllPendings()   // иначе отсчёт дотикает и реплика сыграет в новой сессии квеста
         renderTimerState()
+        saveProgress()
         Toast.makeText(this, "Квест остановлен", Toast.LENGTH_SHORT).show()
     }
 
@@ -739,6 +748,17 @@ class MainActivity : AppCompatActivity() {
         stopped = false
         elapsedBase = 0
         lastPlayed = "—"
+        // сессия переживает убитый процесс: восстанавливаем таймер и текущую сцену;
+        // звуки после восстановления не звучат до действия мастера
+        val sess = progress.loadSession(activeQuestUri ?: "")
+        if (sess != null) {
+            questStarted = true
+            stopped = sess.stopped
+            paused = !sess.running || sess.stopped
+            elapsedBase = sess.elapsed
+            startAt = System.currentTimeMillis()
+            currentTaskId = sess.taskId?.let { id -> q.tasks.firstOrNull { it.id == id } }?.id
+        }
         showScreen(screenApp)
         closeSheet()
         findViewById<TextView>(R.id.tvHeaderTitle).text = q.title
@@ -1440,6 +1460,15 @@ class MainActivity : AppCompatActivity() {
     private fun saveProgress() {
         val folder = activeQuestUri ?: return
         progress.save(folder, done, sceneTimes)
+        // сессия (таймер/стадия) — на каждом изменении прогресса, плюс отдельно на старте/паузе/стопе
+        progress.saveSession(
+            folder,
+            started = questStarted,
+            running = questStarted && !paused && !stopped,
+            stopped = stopped,
+            elapsed = elapsedMs(),
+            taskId = currentTaskId,
+        )
     }
 
     // ---------- ШТОРКА СЦЕН ----------

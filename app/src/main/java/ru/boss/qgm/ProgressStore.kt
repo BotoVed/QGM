@@ -44,4 +44,34 @@ class ProgressStore(context: Context) {
     fun clear(folderUri: String) {
         prefs.edit().remove(folderUri).apply()
     }
+
+    // ---------- Состояние сессии (переживает убитый процесс) ----------
+
+    /** Снапшот таймера/стадии квеста. elapsed — накопленное (без текущего бега), running — идёт ли отсчёт. */
+    fun saveSession(folderUri: String, started: Boolean, running: Boolean, stopped: Boolean, elapsed: Long, taskId: String?) {
+        prefs.edit()
+            .putString(folderUri + ":session", JSONObject()
+                .put("started", started)
+                .put("running", running)
+                .put("stopped", stopped)
+                .put("elapsed", elapsed)
+                .put("taskId", taskId ?: "")
+                .toString())
+            .apply()
+    }
+
+    /** null — сессии не было (или это был чистый старт без идущего квеста). */
+    fun loadSession(folderUri: String): Session? {
+        val s = prefs.getString(folderUri + ":session", null) ?: return null
+        val o = JSONObject(s)
+        if (!o.optBoolean("started")) return null
+        return Session(
+            running = o.optBoolean("running"),
+            stopped = o.optBoolean("stopped"),
+            elapsed = o.optLong("elapsed", 0L),
+            taskId = o.optString("taskId").ifEmpty { null },
+        )
+    }
+
+    data class Session(val running: Boolean, val stopped: Boolean, val elapsed: Long, val taskId: String?)
 }
