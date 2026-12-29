@@ -611,9 +611,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun traceMotion(channel: String, e: android.view.MotionEvent) {
         if (e.pointerCount == 0) return
-        // MOVE не засоряет журнал: DOWN/UP дадут начало и конец жеста.
-        if (e.actionMasked == android.view.MotionEvent.ACTION_MOVE ||
-            e.actionMasked == android.view.MotionEvent.ACTION_HOVER_MOVE) return
+        // MOVE от JX-11 пишем кратко (импульсы колеса), другие MOVE не засоряем журнал.
+        if ((e.actionMasked == android.view.MotionEvent.ACTION_MOVE ||
+            e.actionMasked == android.view.MotionEvent.ACTION_HOVER_MOVE) &&
+            !isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))) return
         // Даже FINGER может оказаться синтетическим касанием HID-пульта.
         // Пишем DOWN/UP всех устройств, не расширяя перехват.
         traceInput("$channel a=${android.view.MotionEvent.actionToString(e.action)} " +
