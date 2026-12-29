@@ -14,3 +14,5 @@ local.properties
 # тяжёлые пакеты квестов не публикуем
 LastAngel/*.qgm
 *.qgm
+QGM-1.6.8.apk
+QGM-1.6.8-debug.apk
