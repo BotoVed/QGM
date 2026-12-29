@@ -203,6 +203,66 @@ class MainActivity : AppCompatActivity() {
 
     private val uiHandler = Handler(Looper.getMainLooper())
 
+    // ---------- Оверлей загрузки («часики») ----------
+
+    private var progressOverlay: View? = null
+
+    /** Полноэкранный оверлей «Импорт пакета…» с вращающимися часиками. */
+    private fun showProgressOverlay(text: String) {
+        if (progressOverlay != null) return
+        val dp = resources.displayMetrics.density
+        val frame = android.widget.FrameLayout(this)
+        frame.setBackgroundColor(0xCC101314.toInt())
+        frame.isClickable = true
+        frame.isFocusable = true
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.gravity = Gravity.CENTER
+        col.minimumWidth = (220 * dp).toInt()
+        col.layoutParams = android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER)
+        val bar = ProgressBar(this).apply {
+            isIndeterminate = true
+            val sz = (44 * dp).toInt()
+            layoutParams = LinearLayout.LayoutParams(sz, sz).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+            indeterminateDrawable?.setTint(Color.parseColor("#E8A84C"))
+        }
+        col.addView(bar)
+        val tv = TextView(this).apply {
+            this.text = text
+            textSize = 14f
+            setTextColor(Color.parseColor("#E8E8E0"))
+            gravity = Gravity.CENTER
+            setSingleLine(false)
+            val pad = (12 * dp).toInt()
+            setPadding(pad, 12 * dp.toInt(), pad, pad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        col.addView(tv)
+        frame.addView(col)   // layoutParams уже заданы (Gravity.CENTER)
+        frame.alpha = 0f
+        val decor = window.decorView as android.view.ViewGroup
+        decor.addView(frame, android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+        frame.animate().alpha(1f).setDuration(140).start()
+        progressOverlay = frame
+    }
+
+    private fun hideProgressOverlay() {
+        val frame = progressOverlay ?: return
+        progressOverlay = null
+        frame.animate().alpha(0f).setDuration(140).withEndAction {
+            (frame.parent as? android.view.ViewGroup)?.removeView(frame)
+        }.start()
+    }
+
     /** Шрифт Material Symbols Rounded (иконки-лигатуры в кодовых вью). */
     private val msrFont: android.graphics.Typeface? by lazy {
         try { androidx.core.content.res.ResourcesCompat.getFont(this, R.font.msr) } catch (e: Exception) { null }
@@ -702,12 +762,11 @@ class MainActivity : AppCompatActivity() {
                 val uri = data?.data ?: return
                 getSharedPreferences("prefs", MODE_PRIVATE).edit()
                     .putString(PREF_LAST_FOLDER, uri.toString()).apply()
-                if (openRoot(uri)) {
-                    showScreen(screenPicker)
-                    renderPicker()
-                } else {
-                    showScreen(screenPicker)
-                }
+                showProgressOverlay("Открытие папки…")
+                val ok = openRoot(uri)
+                hideProgressOverlay()
+                showScreen(screenPicker)
+                if (ok) renderPicker()
             }
             REQ_ZIP -> {
                 if (resultCode != RESULT_OK) return
@@ -1098,15 +1157,18 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Сначала выберите папку для квестов", Toast.LENGTH_LONG).show()
             return
         }
+        showProgressOverlay("Импорт пакета…")
         coverExecutor.execute {
             try {
                 val count = unzipTo(coverRoot = root, zipUri = zipUri)
                 runOnUiThread {
+                    hideProgressOverlay()
                     Toast.makeText(this, "Импортировано файлов: $count", Toast.LENGTH_SHORT).show()
                     renderPicker()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
+                    hideProgressOverlay()
                     Toast.makeText(this, "Ошибка импорта: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
