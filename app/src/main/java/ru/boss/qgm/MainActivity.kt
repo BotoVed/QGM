@@ -54,7 +54,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val btnLong = ClickCounter()   // вытянутая: 1 = вступление, 2 = резерв, 3 = не-успех
+    private val btnLong = ClickCounter(650)   // вытянутая: 1 = вступление, 2 = «Дальше», 3 = не-успех
     private val btnRound = ClickCounter()  // круглая: 1 = «Дальше», 2 = не-успех
     private val btnLeft = ClickCounter()   // влево: 1 = подсказки по кругу, 2 = предыдущий фон
     private val btnRight = ClickCounter()  // вправо: 1 = свободные по кругу, 2 = следующий фон
@@ -667,7 +667,8 @@ class MainActivity : AppCompatActivity() {
                     // у JX-11 VOLUME-коды шлёт длинная кнопка (scan 114): мультиклик 1=вступление 3=не-успех
                     btnLong.press(uiHandler) { n ->
                         if (n == 1) remotePlay(intro = true)
-                        else if (n == 3) remotePlay(fail = true)
+                        else if (n == 2) onSceneNext()
+                        else if (n >= 3) remotePlay(fail = true)
                     }
                     return true
                 }
@@ -677,7 +678,8 @@ class MainActivity : AppCompatActivity() {
                 if (fromRemote) {
                     btnLong.press(uiHandler) { n ->
                         if (n == 1) remotePlay(intro = true)
-                        else if (n == 3) remotePlay(fail = true)
+                        else if (n == 2) onSceneNext()
+                        else if (n >= 3) remotePlay(fail = true)
                     }
                     return true
                 }
@@ -711,8 +713,8 @@ class MainActivity : AppCompatActivity() {
                 if (!fromRemote && event.keyCode == android.view.KeyEvent.KEYCODE_MUTE) return super.dispatchKeyEvent(event)
                 btnLong.press(uiHandler) { n ->
                     if (n == 1) remotePlay(intro = true)
-                    else if (n == 3) remotePlay(fail = true)
-                    // n == 2 — резерв, пока ничего
+                    else if (n == 2) onSceneNext()
+                    else if (n >= 3) remotePlay(fail = true)
                 }
                 return true
             }
