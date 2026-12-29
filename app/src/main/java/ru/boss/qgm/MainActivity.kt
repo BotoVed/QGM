@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private val btnRight = ClickCounter()  // вправо: 1 = свободные по кругу, 2 = следующий фон
     private var hintIdx = 0
     private var freeIdx = 0
+    private var longHeld = false   // длинная кнопка пульта удерживается (после первого автоповтора)
     private var mediaSession: android.support.v4.media.session.MediaSessionCompat? = null
 
     /** Корневая папка (содержит подпапки-квесты). */
@@ -622,6 +623,13 @@ class MainActivity : AppCompatActivity() {
         return device.id > 0
     }
 
+    /** VOLUME-код от внешнего устройства — длинная кнопка пульта JX-11. */
+    private fun fromRemoteVolume(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_UP &&
+            event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false
+        return isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
+    }
+
     /** Колесо пульта (и мышь/тачпад): scroll-события ВНЕШНЕГО устройства в громкость фона. */
     override fun onGenericMotionEvent(event: android.view.MotionEvent): Boolean {
         val ext = isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
@@ -651,6 +659,34 @@ class MainActivity : AppCompatActivity() {
     // Вытянутая (MUTE/ENTER) — вступление; двойной — резерв; тройной — не-успех.
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        // УДЕРЖАНИЕ длинной кнопки пульта (VOLUME-коды): первый автоповтор = «Дальше».
+        // Двойная длинная недоступна — пульт шлёт её системе (домашний экран), до нас не доходит.
+        if (fromRemoteVolume(event)) {
+            when (event.action) {
+                android.view.KeyEvent.ACTION_DOWN -> {
+                    if (event.repeatCount > 0) {
+                        if (!longHeld) {
+                            longHeld = true
+                            keyDiag("long hold → Далее")
+                            if (inQuest()) onSceneNext()
+                        }
+                        return true
+                    }
+                    return super.dispatchKeyEvent(event)   // первый DOWN — по общему пути ниже
+                }
+                android.view.KeyEvent.ACTION_UP -> {
+                    if (longHeld) { longHeld = false; return true }   // UP после удержания не считать кликом
+                    if (inQuest()) {
+                        btnLong.press(uiHandler) { n ->
+                            if (n == 1) remotePlay(intro = true)
+                            else if (n == 2) onSceneNext()
+                            else if (n >= 3) remotePlay(fail = true)
+                        }
+                    }
+                    return true
+                }
+            }
+        }
         if (event.action != android.view.KeyEvent.ACTION_DOWN || event.repeatCount > 0) {
             return super.dispatchKeyEvent(event)
         }
