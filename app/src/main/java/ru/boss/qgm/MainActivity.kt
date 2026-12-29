@@ -38,13 +38,32 @@ class MainActivity : AppCompatActivity() {
     private lateinit var engine: SoundEngine
     private lateinit var progress: ProgressStore
     private lateinit var router: AudioRouter
-    private lateinit var keyMap: KeyMapStore
+    // ---------- Пульт JX-11 ----------
+
+    /** Счётчик мультиклика: копит нажатия, через 400 мс тишины отдаёт количество. */
+    private class ClickCounter(private val timeoutMs: Long = 400L) {
+        var count = 0
+        private var pending: Runnable? = null
+        fun press(handler: android.os.Handler, onFire: (Int) -> Unit) {
+            pending?.let { handler.removeCallbacks(it) }
+            count++
+            pending = Runnable {
+                val n = count; count = 0; pending = null
+                onFire(n)
+            }.also { handler.postDelayed(it, timeoutMs) }
+        }
+    }
+
+    private val btnLong = ClickCounter()   // вытянутая: 1 = вступление, 2 = резерв, 3 = не-успех
+    private val btnRound = ClickCounter()  // круглая: 1 = «Дальше», 2 = не-успех
+    private val btnLeft = ClickCounter()   // влево: 1 = подсказки по кругу, 2 = предыдущий фон
+    private val btnRight = ClickCounter()  // вправо: 1 = свободные по кругу, 2 = следующий фон
+    private var hintIdx = 0
+    private var freeIdx = 0
+    private var mediaSession: android.support.v4.media.session.MediaSessionCompat? = null
 
     /** Корневая папка (содержит подпапки-квесты). */
     private var rootDoc: DocumentFile? = null
-
-    /** Действие, для которого сейчас ждём нажатие клавиши пульта. */
-    private var captureAction: String? = null
 
     private var quest: Quest? = null
     private var done: MutableSet<String> = HashSet()
@@ -326,7 +345,6 @@ class MainActivity : AppCompatActivity() {
         engine = SoundEngine(applicationContext)
         progress = ProgressStore(this)
         router = AudioRouter(this)
-        keyMap = KeyMapStore(this)
 
         // конец реплики → сброс «ИГРАЕТ» и подсветки строки
         engine.onFxEnded = {
@@ -455,94 +473,204 @@ class MainActivity : AppCompatActivity() {
 
         showScreen(screenPicker)
         restoreLastFolder()
+        ensureMediaSession()
         uiHandler.post(tickRunnable)
     }
 
-    // ---------- Пульт (BT-клавиатура) ----------
+    private fun remoteHandle(keyCode: Int, clicks: ClickCounter, single: () -> Unit, double: () -> Unit = {}, triple: () -> Unit = {}) {
+        clicks.press(uiHandler) { n ->
+            when {
+                n == 1 -> single()
+                n == 2 -> double()
+                n >= 3 -> triple()
+            }
+        }
+    }
+
+    /** MediaSession: с активной сессией система шлёт пультовые клавиши сюда,
+    //  а не в dispatchKeyEvent и не в системную громкость. */
+    private fun ensureMediaSession() {
+        if (mediaSession != null) return
+        val compat = android.support.v4.media.session.MediaSessionCompat(this, "QGM").apply {
+            setCallback(object : android.support.v4.media.session.MediaSessionCompat.Callback() {
+                override fun onMediaButtonEvent(intent: Intent): Boolean {
+                    val ke = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
+                        ?: return super.onMediaButtonEvent(intent)
+                    if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
+                    android.util.Log.i("QGM-KEY", "session keyCode=${ke.keyCode} scan=${ke.scanCode}")
+                    val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
+                    if (!inQuest) return super.onMediaButtonEvent(intent)
+                    when (ke.keyCode) {
+                        android.view.KeyEvent.KEYCODE_VOLUME_UP -> { bgVolBy(+0.1f); return true }
+                        android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> { bgVolBy(-0.1f); return true }
+                        android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                            remoteHandle(ke.keyCode, btnLeft, { cycleFree(hints = true) }, { cycleBg(-1) }); return true
+                        }
+                        android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                            remoteHandle(ke.keyCode, btnRight, { cycleFree(hints = false) }, { cycleBg(+1) }); return true
+                        }
+                        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                        android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                            remoteHandle(ke.keyCode, btnRound, { onSceneNext() }, { remotePlay(fail = true) }); return true
+                        }
+                        android.view.KeyEvent.KEYCODE_MUTE -> {
+                            remoteHandle(ke.keyCode, btnLong, { remotePlay(intro = true) }, {}, { remotePlay(fail = true) }); return true
+                        }
+                        else -> {
+                            Toast.makeText(this@MainActivity, "Клавиша ${ke.keyCode}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    return super.onMediaButtonEvent(intent)
+                }
+            })
+            setPlaybackState(
+                android.support.v4.media.session.PlaybackStateCompat.Builder()
+                    .setActions(
+                        android.support.v4.media.session.PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                        android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                        android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                    )
+                    .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build()
+            )
+            // громкость (колесо пульта) → VolumeProvider, а не в системный поток
+            setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(
+                androidx.media.VolumeProviderCompat.VOLUME_CONTROL_ABSOLUTE, 10, 8
+            ) {
+                override fun onSetVolumeTo(v: Int) {
+                    android.util.Log.i("QGM-KEY", "volSetTo=$v quest=${inQuest()}")
+                    if (inQuest()) bgVolTo(v)
+                    else audioManagerSetStreamVol(v)
+                }
+                override fun onAdjustVolume(dir: Int) {
+                    android.util.Log.i("QGM-KEY", "volAdj=$dir quest=${inQuest()}")
+                    if (inQuest()) bgVolBy(dir * 0.1f)
+                }
+            })
+            isActive = false
+        }
+        mediaSession = compat
+    }
+
+    private fun inQuest(): Boolean = screenApp.visibility == View.VISIBLE && currentTaskId != null
+
+    /** Вне квеста колесо меняет обычную системную громкость. */
+    private fun audioManagerSetStreamVol(v: Int) {
+        val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
+        val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        if (v > cur) am.adjustStreamVolume(
+            android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, 0)
+        else if (v < cur) am.adjustStreamVolume(
+            android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, 0)
+    }
+
+    /** Активная сессия нужна только в квесте — вне его клавиши уходят системе. */
+    private fun setSessionActive(active: Boolean) {
+        mediaSession?.isActive = active
+    }
+
+    // ---------- Пульт JX-11 (BLE-кольцо): фиксированная раскладка ----------
+    // Колесо вверх/вниз (VOLUME_UP/DOWN) — громкость фона.
+    // Влево (MEDIA_PREVIOUS) — подсказки по кругу; двойной — предыдущий фон.
+    // Вправо (MEDIA_NEXT) — свободные реплики по кругу; двойной — следующий фон.
+    // Круглая (MEDIA_PLAY_PAUSE) — «Дальше»; двойной — не-успех.
+    // Вытянутая (MUTE/ENTER) — вступление; двойной — резерв; тройной — не-успех.
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.action != android.view.KeyEvent.ACTION_DOWN || event.repeatCount > 0) {
-            return if (captureAction != null) true else super.dispatchKeyEvent(event)
+            return super.dispatchKeyEvent(event)
         }
-        val action = captureAction
-        if (action != null) {
-            keyMap.bind(action, event.keyCode)
-            captureAction = null
-            findViewById<TextView>(R.id.tvCaptureHint).visibility = View.GONE
-            renderKeys()
-            Toast.makeText(this, "Привязано: ${keyMap.keyName(event.keyCode)}", Toast.LENGTH_SHORT).show()
-            return true
+        if (screenApp.visibility != View.VISIBLE || currentTaskId == null) {
+            return super.dispatchKeyEvent(event)
         }
-        // вне режима захвата: привязанные клавиши управляют сценой
-        val mapped = keyMap.actionFor(event.keyCode)
-        if (mapped != null && screenApp.visibility == View.VISIBLE && currentTaskId != null) {
-            executeKeyAction(mapped)
-            return true
+        android.util.Log.i("QGM-KEY", "keyCode=${event.keyCode} scanCode=${event.scanCode}")
+        when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_VOLUME_UP -> { bgVolBy(+0.1f); return true }
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> { bgVolBy(-0.1f); return true }
+            android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                btnLeft.press(uiHandler) { n ->
+                    if (n == 1) cycleFree(hints = true) else if (n == 2) cycleBg(-1)
+                }
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                btnRight.press(uiHandler) { n ->
+                    if (n == 1) cycleFree(hints = false) else if (n == 2) cycleBg(+1)
+                }
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                btnRound.press(uiHandler) { n ->
+                    if (n == 1) onSceneNext()
+                    else if (n == 2) remotePlay(fail = true)
+                }
+                return true
+            }
+            android.view.KeyEvent.KEYCODE_MUTE,
+            android.view.KeyEvent.KEYCODE_ENTER -> {
+                btnLong.press(uiHandler) { n ->
+                    if (n == 1) remotePlay(intro = true)
+                    else if (n == 3) remotePlay(fail = true)
+                    // n == 2 — резерв, пока ничего
+                }
+                return true
+            }
+            else -> {
+                Toast.makeText(this, "Клавиша ${event.keyCode}", Toast.LENGTH_SHORT).show()
+                return super.dispatchKeyEvent(event)
+            }
         }
-        return super.dispatchKeyEvent(event)
     }
 
-    private fun keyActionLabel(action: String): String = when (action) {
-        KeyMapStore.HINT1 -> "Подсказка 1"; KeyMapStore.HINT2 -> "Подсказка 2"; KeyMapStore.HINT3 -> "Подсказка 3"
-        KeyMapStore.STOP1 -> "Стоп 1"; KeyMapStore.STOP2 -> "Стоп 2"; KeyMapStore.STOP3 -> "Стоп 3"
-        KeyMapStore.SUCCESS -> "Позитивное завершение"
-        KeyMapStore.FAIL -> "Негативное завершение"
-        else -> action
-    }
-
-    private fun executeKeyAction(action: String) {
+    /** Реплика с пульта: играем сразу, без двухшагового выбора и отложки. */
+    private fun remotePlay(intro: Boolean = false, fail: Boolean = false) {
         val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: return
-        val ref = when (action) {
-            KeyMapStore.HINT1 -> audio.hints.getOrNull(0)
-            KeyMapStore.HINT2 -> audio.hints.getOrNull(1)
-            KeyMapStore.HINT3 -> audio.hints.getOrNull(2)
-            KeyMapStore.STOP1 -> audio.stop.getOrNull(0)
-            KeyMapStore.STOP2 -> audio.stop.getOrNull(1)
-            KeyMapStore.STOP3 -> audio.stop.getOrNull(2)
-            KeyMapStore.SUCCESS -> audio.success
-            KeyMapStore.FAIL -> audio.fail
+        val ref = when {
+            intro -> audio.intro
+            fail -> audio.fail
             else -> null
         } ?: return
-        playFx(ref, null)
+        playNow(ref)
     }
 
-    private fun renderKeys() {
-        val group = findViewById<LinearLayout>(R.id.groupKeys)
-        group.removeAllViews()
-        val bound = keyMap.all()
-        for (action in KeyMapStore.ACTIONS) {
-            val row = Button(this)
-            val key = bound.entries.firstOrNull { it.value == action }?.key
-            row.text = keyActionLabel(action) + if (key != null) "  ·  ${keyMap.keyName(key)}" else "  ·  —"
-            styleDeviceRow(row)
-            row.setOnClickListener {
-                captureAction = action
-                val hint = findViewById<TextView>(R.id.tvCaptureHint)
-                hint.text = "Нажмите кнопку на пульте для «${keyActionLabel(action)}»…"
-                hint.visibility = View.VISIBLE
-            }
-            row.setOnLongClickListener {
-                keyMap.clearFor(action)
-                renderKeys()
-                Toast.makeText(this, "Привязка сброшена", Toast.LENGTH_SHORT).show()
-                true
-            }
-            group.addView(row)
-        }
+    /** Громкость фона по делению колеса (0..10). */
+    private fun bgVolTo(v: Int) {
+        val val01 = (v.coerceIn(0, 10)) / 10f
+        engine.setBgVolume(val01)
+        Toast.makeText(this, "Фон ${val01 * 100}%".replace(".", ""), Toast.LENGTH_SHORT).show()
     }
 
-    private fun styleDeviceRow(row: Button) {
-        row.isAllCaps = false
-        row.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        row.background = this.getDrawable(R.drawable.rail_btn)
-        row.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(BG1))
-        row.setTextColor(Color.parseColor(TX2))
-        val dp = resources.displayMetrics.density
-        row.setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+    /** Цикл по подсказкам (hints=true) или свободным репликам (false), по кругу. */
+    private fun cycleFree(hints: Boolean) {
+        val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: return
+        val list = if (hints) audio.hints else audio.free
+        if (list.isEmpty()) return
+        val i = if (hints) hintIdx else freeIdx
+        playNow(list[i % list.size])
+        if (hints) hintIdx = (i + 1) % list.size else freeIdx = (i + 1) % list.size
+    }
+
+    /** Предыдущий/следующий фон из набора сцены (calm/tense/active), с циклом. */
+    private fun cycleBg(delta: Int) {
+        val audio = quest?.tasks?.firstOrNull { it.id == currentTaskId }?.audio ?: quest?.audio ?: return
+        val tracks = listOf(audio.bg.calm, audio.bg.tense, audio.bg.active).filterNotNull()
+        if (tracks.isEmpty()) return
+        val cur = tracks.indexOfFirst { it.file == engine.currentBgFile }
+        val next = if (cur < 0) 0 else (cur + delta + tracks.size) % tracks.size
+        playBg(tracks[next])
+        renderReplyArea()
+    }
+
+    /** Громкость фона с шагом. */
+    private fun bgVolBy(delta: Float) {
+        val v = (engine.bgVolumeValue + delta).coerceIn(0f, 1f)
+        engine.setBgVolume(v)
+        Toast.makeText(this, "Фон ${(v * 100).toInt()}%", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {
         uiHandler.removeCallbacks(tickRunnable)
+        mediaSession?.release(); mediaSession = null
         engine.release()
         super.onDestroy()
     }
@@ -568,6 +696,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPicker() {
         engine.stopAll()
+        setSessionActive(false)
         quest = null
         showScreen(screenPicker)
         if (rootDoc != null) renderPicker()
@@ -581,7 +710,6 @@ class MainActivity : AppCompatActivity() {
     private fun showSettings() {
         showScreen(screenSettings)
         renderSettings()
-        renderKeys()
     }
 
     private fun showTab(id: String) {
@@ -659,6 +787,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startQuest() {
+        setSessionActive(true)
         questStarted = true
         paused = false
         stopped = false
@@ -1710,6 +1839,8 @@ class MainActivity : AppCompatActivity() {
         }
         currentTaskId = task.id
         sceneStartWall = System.currentTimeMillis()
+        hintIdx = 0
+        freeIdx = 0
         renderScene(task)
         renderScenes()
         renderDash()

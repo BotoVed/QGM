@@ -21,6 +21,9 @@ class SoundEngine(private val appContext: Context) {
     @Volatile private var bgKey: String? = null
     @Volatile private var bgPlaying = false
     @Volatile private var bgVolume = 0.8f
+    /** Текущая громкость фона (0–1) — для пульта-колесика. */
+    @Volatile var bgVolumeValue: Float = bgVolume
+        private set
     private var bgPlayer: MediaPlayer? = null          // трогаем только на executor
     private val fxPlayers = ArrayList<MediaPlayer>()   // только на executor
 
@@ -164,6 +167,7 @@ class SoundEngine(private val appContext: Context) {
 
     fun setBgVolume(vol: Float) {
         bgVolume = vol
+        bgVolumeValue = vol
         executor.execute { bgPlayer?.setVolume(vol, vol) }
     }
 

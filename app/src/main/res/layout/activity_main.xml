@@ -1553,13 +1553,12 @@
                     android:text="Проверить звук этой секции"
                     android:textAllCaps="false"
                     android:textColor="#8D99A6" />
-
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingTop="16dp"
                     android:paddingBottom="6dp"
-                    android:text="УПРАВЛЕНИЕ (BT-КЛАВИАТУРА / ПУЛЬТ)"
+                    android:text="ПУЛЬТ (JX-11)"
                     android:textColor="#8D99A6"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -1568,27 +1567,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingBottom="6dp"
-                    android:text="Нажмите на действие, затем кнопку на пульте — она сработает, даже когда телефон в руках у команды. Долгое нажатие на действие — сброс привязки."
+                    android:text="Колесо вверх/вниз — громкость фона.\n\nВытянутая: 1 нажатие — вступление, 3 — не-успех.\n\nКруглая: 1 нажатие — «Дальше», 2 — не-успех.\n\nВлево: 1 — подсказки по порядку (по кругу), 2 — предыдущий фон.\n\nВправо: 1 — свободные реплики (по кругу), 2 — следующий фон."
                     android:textColor="#8D99A6"
-                    android:textSize="12sp" />
-
-                <LinearLayout
-                    android:id="@+id/groupKeys"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_dark"
-                    android:orientation="vertical" />
-
-                <TextView
-                    android:id="@+id/tvCaptureHint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
-                    android:text=""
-                    android:textColor="#E2B763"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </ScrollView>
 
