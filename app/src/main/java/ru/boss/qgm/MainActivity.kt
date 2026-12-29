@@ -501,8 +501,6 @@ class MainActivity : AppCompatActivity() {
                     val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
                     if (!inQuest) return super.onMediaButtonEvent(intent)
                     when (ke.keyCode) {
-                        android.view.KeyEvent.KEYCODE_VOLUME_UP -> { bgVolBy(+0.1f); return true }
-                        android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> { bgVolBy(-0.1f); return true }
                         android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                             remoteHandle(ke.keyCode, btnLeft, { cycleFree(hints = true) }, { cycleBg(-1) }); return true
                         }
@@ -532,20 +530,6 @@ class MainActivity : AppCompatActivity() {
                     )
                     .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build()
             )
-            // громкость (колесо пульта) → VolumeProvider, а не в системный поток
-            setPlaybackToRemote(object : androidx.media.VolumeProviderCompat(
-                androidx.media.VolumeProviderCompat.VOLUME_CONTROL_ABSOLUTE, 10, 8
-            ) {
-                override fun onSetVolumeTo(v: Int) {
-                    keyDiag("volSetTo=$v quest=${inQuest()}")
-                    if (inQuest()) bgVolTo(v)
-                    else audioManagerSetStreamVol(v)
-                }
-                override fun onAdjustVolume(dir: Int) {
-                    keyDiag("volAdj=$dir quest=${inQuest()}")
-                    if (inQuest()) bgVolBy(dir * 0.1f)
-                }
-            })
             isActive = false
         }
         mediaSession = compat
@@ -568,9 +552,16 @@ class MainActivity : AppCompatActivity() {
         screenApp.findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
     }
 
-    /** Колесо пульта (и мышь/тачпад): scroll-события в громкость фона. */
+    /** Внешнее BT-устройство (пульт): не виртуальное, положительный deviceId. Кнопки самого телефона — deviceId 0 / virtual. */
+    private fun isExternalDevice(device: android.view.InputDevice?): Boolean {
+        if (device == null || device.isVirtual) return false
+        return device.id > 0
+    }
+
+    /** Колесо пульта (и мышь/тачпад): scroll-события ВНЕШНЕГО устройства в громкость фона. */
     override fun onGenericMotionEvent(event: android.view.MotionEvent): Boolean {
-        if (event.action == android.view.MotionEvent.ACTION_SCROLL && inQuest()) {
+        val ext = isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
+        if (event.action == android.view.MotionEvent.ACTION_SCROLL && inQuest() && ext) {
             // старые мыши: AXIS_VSCROLL; тачпады API 34+: AXIS_SCROLL
             val v = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) +
                 event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
@@ -583,15 +574,6 @@ class MainActivity : AppCompatActivity() {
         return super.onGenericMotionEvent(event)
     }
 
-    /** Вне квеста колесо меняет обычную системную громкость. */
-    private fun audioManagerSetStreamVol(v: Int) {
-        val am = getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
-        if (v > cur) am.adjustStreamVolume(
-            android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_RAISE, 0)
-        else if (v < cur) am.adjustStreamVolume(
-            android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, 0)
-    }
 
     /** Активная сессия нужна только в квесте — вне его клавиши уходят системе. */
     private fun setSessionActive(active: Boolean) {
@@ -612,10 +594,19 @@ class MainActivity : AppCompatActivity() {
         if (screenApp.visibility != View.VISIBLE || currentTaskId == null) {
             return super.dispatchKeyEvent(event)
         }
-        keyDiag("disp ${event.keyCode} scan=${event.scanCode}")
+        val dev = android.view.InputDevice.getDevice(event.deviceId)
+        val devName = if (dev != null && !dev.isVirtual) dev.name ?: "id=${event.deviceId}" else "системная"
+        keyDiag("disp ${event.keyCode} scan=${event.scanCode} · $devName")
+        val fromRemote = isExternalDevice(dev)
         when (event.keyCode) {
-            android.view.KeyEvent.KEYCODE_VOLUME_UP -> { bgVolBy(+0.1f); return true }
-            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> { bgVolBy(-0.1f); return true }
+            android.view.KeyEvent.KEYCODE_VOLUME_UP -> {
+                if (fromRemote) { bgVolBy(+0.1f); return true }
+                return super.dispatchKeyEvent(event)   // кнопки телефона — системная громкость
+            }
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                if (fromRemote) { bgVolBy(-0.1f); return true }
+                return super.dispatchKeyEvent(event)
+            }
             android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                 btnLeft.press(uiHandler) { n ->
                     if (n == 1) cycleFree(hints = true) else if (n == 2) cycleBg(-1)
@@ -661,13 +652,6 @@ class MainActivity : AppCompatActivity() {
             else -> null
         } ?: return
         playNow(ref)
-    }
-
-    /** Громкость фона по делению колеса (0..10). */
-    private fun bgVolTo(v: Int) {
-        val val01 = (v.coerceIn(0, 10)) / 10f
-        engine.setBgVolume(val01)
-        Toast.makeText(this, "Фон ${val01 * 100}%".replace(".", ""), Toast.LENGTH_SHORT).show()
     }
 
     /** Цикл по подсказкам (hints=true) или свободным репликам (false), по кругу. */
