@@ -352,14 +352,15 @@ class MainActivity : AppCompatActivity() {
     private var stylusY = 0f
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        traceMotion("touch", event)
         val remote = event.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_STYLUS &&
             isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
         if (remote) {
             when (event.action) {
-                android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE -> {
+                android.view.MotionEvent.ACTION_DOWN -> {
                     stylusX = event.x; stylusY = event.y
                 }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                android.view.MotionEvent.ACTION_UP -> {
                     val dx = event.x - stylusX
                     val dy = event.y - stylusY
                     val adx = kotlin.math.abs(dx)
@@ -561,6 +562,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onMediaButtonEvent(intent: Intent): Boolean {
                     val ke = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
                         ?: return super.onMediaButtonEvent(intent)
+                    traceInput("media a=${ke.action} code=${ke.keyCode} scan=${ke.scanCode} " + inputDeviceLabel(ke.deviceId))
                     if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
                     keyDiag("session ${ke.keyCode} scan=${ke.scanCode}")
                     val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
@@ -602,15 +604,68 @@ class MainActivity : AppCompatActivity() {
 
     private fun inQuest(): Boolean = screenApp.visibility == View.VISIBLE && currentTaskId != null
 
+    // Исходные события до любой фильтрации. Ограниченный журнал только в памяти;
+    // Только внутри приложения. Тап по строке — поделиться.
+    private val inputTrace = java.util.ArrayDeque<String>()
+    private fun traceInput(line: String) {
+        val entry = "${android.os.SystemClock.uptimeMillis()} $line"
+        if (inputTrace.size >= 160) inputTrace.removeFirst()
+        inputTrace.addLast(entry)
+        keyDiag(line)
+    }
+
+    private fun inputDeviceLabel(id: Int): String {
+        val d = android.view.InputDevice.getDevice(id) ?: return "id=$id unknown"
+        return "id=$id name=${d.name} vid=${d.vendorId} pid=${d.productId} " +
+            "virtual=${d.isVirtual} sources=0x${Integer.toHexString(d.sources)}"
+    }
+
+    private fun traceMotion(channel: String, e: android.view.MotionEvent) {
+        if (e.pointerCount == 0) return
+        // MOVE не засоряет журнал: DOWN/UP дадут начало и конец жеста.
+        if (e.actionMasked == android.view.MotionEvent.ACTION_MOVE ||
+            e.actionMasked == android.view.MotionEvent.ACTION_HOVER_MOVE) return
+        // Даже FINGER может оказаться синтетическим касанием HID-пульта.
+        // Пишем DOWN/UP всех устройств, не расширяя перехват.
+        traceInput("$channel a=${android.view.MotionEvent.actionToString(e.action)} " +
+            "tool=${e.getToolType(0)} src=0x${Integer.toHexString(e.source)} " +
+            "x=${e.x.toInt()} y=${e.y.toInt()} " +
+            "vs=${e.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL)} " +
+            "hs=${e.getAxisValue(android.view.MotionEvent.AXIS_HSCROLL)} " +
+            "scroll=${e.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)} " +
+            inputDeviceLabel(e.deviceId))
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        traceMotion("generic", event)
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    private fun shareInputTrace() {
+        val devices = android.view.InputDevice.getDeviceIds().joinToString("\n") { inputDeviceLabel(it) }
+        val report = "QGM ${BuildConfig.VERSION_NAME}\nAndroid ${android.os.Build.VERSION.RELEASE} " +
+            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" +
+            "Devices:\n$devices\nEvents:\n" + inputTrace.joinToString("\n")
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, report)
+            putExtra(Intent.EXTRA_SUBJECT, "QGM — диагностика пульта")
+        }, "Отправить журнал пульта"))
+    }
+
     /** Диагностика пульта: последняя клавиша — мелкой строкой вверху экрана квеста. */
     private fun keyDiag(msg: String) {
         android.util.Log.i("QGM-KEY", msg)
         runOnUiThread {
             val tv = findViewById<TextView>(R.id.tvKeyDiag) ?: return@runOnUiThread
-            tv.text = "⌨ $msg"
+            tv.text = "⌨ $msg\nНажми здесь, чтобы отправить журнал"
+            tv.bringToFront()
+            tv.elevation = 100 * resources.displayMetrics.density
+            tv.setBackgroundColor(Color.parseColor("#EE101418"))
+            tv.setOnClickListener { shareInputTrace() }
             tv.visibility = View.VISIBLE
             tv.removeCallbacks(tvKeyDiagHide)
-            tv.postDelayed(tvKeyDiagHide, 3000)
+            tv.postDelayed(tvKeyDiagHide, 15000)
         }
     }
     private val tvKeyDiagHide = Runnable {
@@ -659,9 +714,11 @@ class MainActivity : AppCompatActivity() {
     // Вытянутая (MUTE/ENTER) — вступление; двойной — резерв; тройной — не-успех.
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        traceInput("key a=${event.action} code=${event.keyCode} scan=${event.scanCode} " +
+            "repeat=${event.repeatCount} " + inputDeviceLabel(event.deviceId))
         // УДЕРЖАНИЕ длинной кнопки пульта (VOLUME-коды): первый автоповтор = «Дальше».
         // Двойная длинная недоступна — пульт шлёт её системе (домашний экран), до нас не доходит.
-        if (fromRemoteVolume(event)) {
+        if (inQuest() && fromRemoteVolume(event)) {
             when (event.action) {
                 android.view.KeyEvent.ACTION_DOWN -> {
                     if (event.repeatCount > 0) {
@@ -672,7 +729,8 @@ class MainActivity : AppCompatActivity() {
                         }
                         return true
                     }
-                    return super.dispatchKeyEvent(event)   // первый DOWN — по общему пути ниже
+                    if (inQuest()) return true
+                    return super.dispatchKeyEvent(event)
                 }
                 android.view.KeyEvent.ACTION_UP -> {
                     if (longHeld) { longHeld = false; return true }   // UP после удержания не считать кликом
