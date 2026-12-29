@@ -316,6 +316,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navContainers: Map<String, View>
 
     companion object {
+        @Volatile var current: MainActivity? = null
+
+        @JvmStatic fun traceGlobal(line: String) {
+            val inst = current ?: return
+            inst.traceInput(line)
+        }
+
         private const val REQ_FOLDER = 42
         private const val REQ_ZIP = 43
         private const val PREF_LAST_FOLDER = "last_folder"
@@ -400,6 +407,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        current = this
         super.onCreate(savedInstanceState)
         store = QuestStore(this)
         engine = SoundEngine(applicationContext)
@@ -545,58 +553,15 @@ class MainActivity : AppCompatActivity() {
 
         showScreen(screenPicker)
         restoreLastFolder()
-        ensureMediaSession()
+        RemoteBridge.handler = { ke -> handleRemoteKey(ke) }
+
+
+
         uiHandler.post(tickRunnable)
     }
 
-    private fun remoteHandle(keyCode: Int, clicks: ClickCounter, single: () -> Unit, double: () -> Unit = {}, triple: () -> Unit = {}) {
-        clicks.press(uiHandler) { n ->
-            when {
-                n == 1 -> single()
-                n == 2 -> double()
-                n >= 3 -> triple()
-            }
-        }
-    }
-
-    /** MediaSession: с активной сессией система шлёт пультовые клавиши сюда,
-    //  а не в dispatchKeyEvent и не в системную громкость. */
-    private fun ensureMediaSession() {
-        if (mediaSession != null) return
-        val compat = android.support.v4.media.session.MediaSessionCompat(this, "QGM").apply {
-            setCallback(object : android.support.v4.media.session.MediaSessionCompat.Callback() {
-                override fun onMediaButtonEvent(intent: Intent): Boolean {
-                    val ke = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
-                        ?: return super.onMediaButtonEvent(intent)
-                    traceInput("media a=${ke.action} code=${ke.keyCode} scan=${ke.scanCode} " + inputDeviceLabel(ke.deviceId))
-                    if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
-                    keyDiag("session ${ke.keyCode} scan=${ke.scanCode}")
-                    val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
-                    if (!inQuest) return super.onMediaButtonEvent(intent)
-                    if (handleJxMedia(ke)) return true
-                    return super.onMediaButtonEvent(intent)
-                }
-            })
-            setPlaybackState(
-                android.support.v4.media.session.PlaybackStateCompat.Builder()
-                    .setActions(
-                        android.support.v4.media.session.PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                        android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-                        android.support.v4.media.session.PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                    )
-                    .setState(android.support.v4.media.session.PlaybackStateCompat.STATE_PLAYING, 0, 1f).build()
-            )
-            isActive = false
-        }
-        mediaSession = compat
-    }
-
-    private fun inQuest(): Boolean = screenApp.visibility == View.VISIBLE && currentTaskId != null
-
-    // Исходные события до любой фильтрации. Ограниченный журнал только в памяти;
-    // Только внутри приложения. Тап по строке — поделиться.
     private val inputTrace = java.util.ArrayDeque<String>()
-    private fun traceInput(line: String) {
+    fun traceInput(line: String) {
         val entry = "${android.os.SystemClock.uptimeMillis()} $line"
         if (inputTrace.size >= 160) inputTrace.removeFirst()
         inputTrace.addLast(entry)
@@ -615,8 +580,6 @@ class MainActivity : AppCompatActivity() {
         if ((e.actionMasked == android.view.MotionEvent.ACTION_MOVE ||
             e.actionMasked == android.view.MotionEvent.ACTION_HOVER_MOVE) &&
             !isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))) return
-        // Даже FINGER может оказаться синтетическим касанием HID-пульта.
-        // Пишем DOWN/UP всех устройств, не расширяя перехват.
         traceInput("$channel a=${android.view.MotionEvent.actionToString(e.action)} " +
             "tool=${e.getToolType(0)} src=0x${Integer.toHexString(e.source)} " +
             "x=${e.x.toInt()} y=${e.y.toInt()} " +
@@ -626,27 +589,11 @@ class MainActivity : AppCompatActivity() {
             inputDeviceLabel(e.deviceId))
     }
 
-    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
-        traceMotion("generic", event)
-        return super.dispatchGenericMotionEvent(event)
-    }
-
-    private fun shareInputTrace() {
-        val devices = android.view.InputDevice.getDeviceIds().joinToString("\n") { inputDeviceLabel(it) }
-        val report = "QGM ${BuildConfig.VERSION_NAME}\nAndroid ${android.os.Build.VERSION.RELEASE} " +
-            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" +
-            "Devices:\n$devices\nEvents:\n" + inputTrace.joinToString("\n")
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, report)
-            putExtra(Intent.EXTRA_SUBJECT, "QGM — диагностика пульта")
-        }, "Отправить журнал пульта"))
-    }
-
-    /** Диагностика пульта: последняя клавиша — мелкой строкой вверху экрана квеста. */
     private fun keyDiag(msg: String) {
         android.util.Log.i("QGM-KEY", msg)
-        runOnUiThread {
+        // Диаг-оверлей отключён (мешал тапам в верхней части экрана).
+        // Журнал доступен: keyDiag пишет в inputTrace → shareInputTrace.
+        if (false) runOnUiThread {
             val tv = findViewById<TextView>(R.id.tvKeyDiag) ?: return@runOnUiThread
             tv.text = "⌨ $msg\nНажми здесь, чтобы отправить журнал"
             tv.bringToFront()
@@ -662,42 +609,50 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
     }
 
+    private fun shareInputTrace() {
+        val devices = android.view.InputDevice.getDeviceIds().joinToString("\n") { inputDeviceLabel(it) }
+        val report = "QGM ${BuildConfig.VERSION_NAME}\nAndroid ${android.os.Build.VERSION.RELEASE} " +
+            "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\n" +
+            "Devices:\n$devices\nEvents:\n" + inputTrace.joinToString("\n")
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, report)
+            putExtra(Intent.EXTRA_SUBJECT, "QGM — диагностика пульта")
+        }, "Отправить журнал пульта"))
+    }
+
     /** Только подтверждённая модель JX-11; встроенные кнопки телефона сюда не попадают. */
     private fun isExternalDevice(device: android.view.InputDevice?): Boolean {
         if (device == null || device.isVirtual) return false
-        // Подтверждено журналом Huawei: id меняется при переподключении.
-        // VID/PID сами по себе не уникальны, проверяем также имя модели.
         return device.vendorId == 1452 && device.productId == 544 &&
             device.name.contains("JX-11", ignoreCase = true)
     }
 
-    /** VOLUME-код от внешнего устройства — длинная кнопка пульта JX-11. */
     private fun fromRemoteVolume(event: android.view.KeyEvent): Boolean {
         if (event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_UP &&
             event.keyCode != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false
         return isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
     }
 
-    /** Колесо пульта (и мышь/тачпад): scroll-события ВНЕШНЕГО устройства в громкость фона. */
-    override fun onGenericMotionEvent(event: android.view.MotionEvent): Boolean {
-        val ext = isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
-        if (event.action == android.view.MotionEvent.ACTION_SCROLL && inQuest() && ext) {
-            // старые мыши: AXIS_VSCROLL; тачпады API 34+: AXIS_SCROLL
-            val v = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) +
-                event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
-            if (v != 0f) {
-                keyDiag("scroll ${if (v > 0) "+" else "−"}1")
-                bgVolBy(if (v > 0) +0.1f else -0.1f)
-                return true
+    fun inQuest(): Boolean = screenApp.visibility == View.VISIBLE && currentTaskId != null
+
+    /** Медиа-кнопки пульта: вызываются из QgmMediaService (работает и при выключенном экране). */
+    private fun handleRemoteKey(ke: android.view.KeyEvent): Boolean {
+        traceInput("media a=${ke.action} code=${ke.keyCode} scan=${ke.scanCode} " + inputDeviceLabel(ke.deviceId))
+        if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
+        if (!inQuest()) return false
+        return handleJxMedia(ke)
+    }
+    private fun remoteHandle(keyCode: Int, clicks: ClickCounter, single: () -> Unit, double: () -> Unit = {}, triple: () -> Unit = {}) {
+        clicks.press(uiHandler) { n ->
+            when {
+                n == 1 -> single()
+                n == 2 -> double()
+                n >= 3 -> triple()
             }
         }
-        return super.onGenericMotionEvent(event)
     }
 
-    /** Активная сессия нужна только в квесте — вне его клавиши уходят системе. */
-    private fun setSessionActive(active: Boolean) {
-        mediaSession?.isActive = active
-    }
 
     // ---------- Пульт JX-11 (BLE-кольцо): фиксированная раскладка ----------
     // Колесо вверх/вниз (VOLUME_UP/DOWN) — громкость фона.
@@ -824,7 +779,12 @@ class MainActivity : AppCompatActivity() {
             when (e.keyCode) {
                 android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> cycleBg(-1)
                 android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> cycleBg(+1)
-                else -> remotePlay(fail = true)
+                else -> {
+                    // При выключенном экране доступны только media-коды: 85 (двойная круглая) отдаём «Дальше»,
+                    // чтобы базовое управление в фоне было возможно.
+                    val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+                    if (!pm.isInteractive) onSceneNext() else remotePlay(fail = true)
+                }
             }
         }
         return true
@@ -869,19 +829,12 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "Фон ${(v * 100).toInt()}%", Toast.LENGTH_SHORT).show()
     }
 
-    override fun onResume() {
-        super.onResume()
-        // сессия активна, пока приложение открыто: медиа-кнопки пульта приходят к нам
-        // (и диагностика видит их на любом экране), а не к чужому плееру
-        mediaSession?.isActive = true
-    }
-
-    override fun onPause() {
-        mediaSession?.isActive = false
-        super.onPause()
-    }
-
     override fun onDestroy() {
+        if (isFinishing) {
+            current = null
+            RemoteBridge.handler = null
+            QgmMediaService.stop(this)
+        }
         uiHandler.removeCallbacks(tickRunnable)
         mediaSession?.release(); mediaSession = null
         engine.release()
@@ -909,6 +862,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPicker() {
         engine.stopAll()
+        QgmMediaService.stop(this)
         quest = null
         showScreen(screenPicker)
         if (rootDoc != null) renderPicker()
@@ -1002,6 +956,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startQuest() {
+        QgmMediaService.start(this)
         questStarted = true
         paused = false
         stopped = false
@@ -1039,6 +994,7 @@ class MainActivity : AppCompatActivity() {
         stopped = true
         engine.stopAll()
         cancelAllPendings()   // иначе отсчёт дотикает и реплика сыграет в новой сессии квеста
+        QgmMediaService.stop(this)
         renderTimerState()
         saveProgress()
         Toast.makeText(this, "Квест остановлен", Toast.LENGTH_SHORT).show()
@@ -1047,6 +1003,7 @@ class MainActivity : AppCompatActivity() {
     /** Рестарт: время в ноль, все сцены заново. */
     private fun restartQuest() {
         if (!questStarted) return
+        QgmMediaService.start(this)
         paused = false
         stopped = false
         elapsedBase = 0

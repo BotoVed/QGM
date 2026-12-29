@@ -53,6 +53,8 @@ class SoundEngine(private val appContext: Context) {
             if (bgKey != file) return@execute   // пока готовили, выбрали другой фон
             val p = MediaPlayer()
             try {
+                // Непрерывное воспроизведение при выключенном экране (partial wake lock).
+                p.setWakeMode(appContext, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                 p.setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -120,6 +122,7 @@ class SoundEngine(private val appContext: Context) {
             stopFxInternal()
             val p = MediaPlayer()
             try {
+                p.setWakeMode(appContext, android.os.PowerManager.PARTIAL_WAKE_LOCK)
                 p.setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
