@@ -343,35 +343,41 @@ class MainActivity : AppCompatActivity() {
         @JvmStatic var remoteWheelHook: ((android.view.MotionEvent) -> Boolean)? = null
     }
 
-    // ---------- Stylus-события пульта JX-11 ----------
-    // Кнопки/колесо кольца — это НЕ клавиши, а свайпы «стилуса» по digitizer-поверхности
+    // ---------- Touch-события JX-11 (на Huawei tool=FINGER, не STYLUS) ----------
+    // Кнопки/колесо кольца — синтетические touch-свайпы по digitizer-поверхности
     // (реверс: reddit r/androiddev "TikTok Controllers", github RiusGrimm/bandkey).
     // Классификация по направлению: |dy| доминирует → колесо (громкость фона),
     // |dx| доминирует → влево/вправо, движения нет → тап (круглая).
     private var stylusX = 0f
     private var stylusY = 0f
+    private var gestureDeviceId: Int? = null
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         traceMotion("touch", event)
-        val remote = event.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_STYLUS &&
+        val remote = event.pointerCount > 0 &&
             isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
         if (remote) {
-            when (event.action) {
+            when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    gestureDeviceId = event.deviceId
                     stylusX = event.x; stylusY = event.y
                 }
+                android.view.MotionEvent.ACTION_CANCEL -> gestureDeviceId = null
                 android.view.MotionEvent.ACTION_UP -> {
+                    if (gestureDeviceId != event.deviceId) return true
+                    gestureDeviceId = null
+                    if (!inQuest()) return true
                     val dx = event.x - stylusX
                     val dy = event.y - stylusY
                     val adx = kotlin.math.abs(dx)
                     val ady = kotlin.math.abs(dy)
                     when {
                         ady > adx && ady > 40 -> {   // колесо: вертикальное движение
-                            keyDiag("stylus wheel ${if (dy < 0) "+" else "−"}1")
+                            keyDiag("JX-11 wheel ${if (dy < 0) "+" else "−"}1")
                             if (inQuest()) bgVolBy(if (dy < 0) +0.1f else -0.1f)
                         }
                         adx > ady && adx > 40 -> {   // кнопки влево/вправо
-                            keyDiag("stylus ${if (dx < 0) "L" else "R"}")
+                            keyDiag("JX-11 ${if (dx < 0) "L" else "R"}")
                             if (dx < 0) btnLeft.press(uiHandler) { n ->
                                 if (n == 1) cycleFree(hints = true) else if (n == 2) cycleBg(-1)
                             } else btnRight.press(uiHandler) { n ->
@@ -379,7 +385,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         else -> {                     // тап без движения: круглая кнопка
-                            keyDiag("stylus tap")
+                            keyDiag("JX-11 tap")
                             btnRound.press(uiHandler) { n ->
                                 if (n == 1) onSceneNext()
                                 else if (n == 2) remotePlay(fail = true)
@@ -567,24 +573,7 @@ class MainActivity : AppCompatActivity() {
                     keyDiag("session ${ke.keyCode} scan=${ke.scanCode}")
                     val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
                     if (!inQuest) return super.onMediaButtonEvent(intent)
-                    when (ke.keyCode) {
-                        android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                            remoteHandle(ke.keyCode, btnLeft, { cycleFree(hints = true) }, { cycleBg(-1) }); return true
-                        }
-                        android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                            remoteHandle(ke.keyCode, btnRight, { cycleFree(hints = false) }, { cycleBg(+1) }); return true
-                        }
-                        android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-                        android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
-                            remoteHandle(ke.keyCode, btnRound, { onSceneNext() }, { remotePlay(fail = true) }); return true
-                        }
-                        android.view.KeyEvent.KEYCODE_MUTE -> {
-                            remoteHandle(ke.keyCode, btnLong, { remotePlay(intro = true) }, {}, { remotePlay(fail = true) }); return true
-                        }
-                        else -> {
-                            Toast.makeText(this@MainActivity, "Клавиша ${ke.keyCode}", Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                    if (handleJxMedia(ke)) return true
                     return super.onMediaButtonEvent(intent)
                 }
             })
@@ -672,10 +661,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
     }
 
-    /** Внешнее BT-устройство (пульт): не виртуальное, положительный deviceId. Кнопки самого телефона — deviceId 0 / virtual. */
+    /** Только подтверждённая модель JX-11; встроенные кнопки телефона сюда не попадают. */
     private fun isExternalDevice(device: android.view.InputDevice?): Boolean {
         if (device == null || device.isVirtual) return false
-        return device.id > 0
+        // Подтверждено журналом Huawei: id меняется при переподключении.
+        // VID/PID сами по себе не уникальны, проверяем также имя модели.
+        return device.vendorId == 1452 && device.productId == 544 &&
+            device.name.contains("JX-11", ignoreCase = true)
     }
 
     /** VOLUME-код от внешнего устройства — длинная кнопка пульта JX-11. */
@@ -716,6 +708,7 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         traceInput("key a=${event.action} code=${event.keyCode} scan=${event.scanCode} " +
             "repeat=${event.repeatCount} " + inputDeviceLabel(event.deviceId))
+        if (handleJxMedia(event)) return true
         // УДЕРЖАНИЕ длинной кнопки пульта (VOLUME-коды): первый автоповтор = «Дальше».
         // Двойная длинная недоступна — пульт шлёт её системе (домашний экран), до нас не доходит.
         if (inQuest() && fromRemoteVolume(event)) {
@@ -817,6 +810,23 @@ class MainActivity : AppCompatActivity() {
                 return super.dispatchKeyEvent(event)
             }
         }
+    }
+
+    /** Firmware sends a single media event for a physical double click. */
+    private fun handleJxMedia(e: android.view.KeyEvent): Boolean {
+        if (!inQuest() || !isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))) return false
+        if (e.keyCode !in listOf(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+                android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                android.view.KeyEvent.KEYCODE_HEADSETHOOK)) return false
+        if (e.action == android.view.KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
+            when (e.keyCode) {
+                android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> cycleBg(-1)
+                android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> cycleBg(+1)
+                else -> remotePlay(fail = true)
+            }
+        }
+        return true
     }
 
     /** Реплика с пульта: играем сразу, без двухшагового выбора и отложки. */
