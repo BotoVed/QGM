@@ -230,6 +230,18 @@
         android:layout_height="match_parent"
         android:visibility="gone">
 
+        <TextView
+            android:id="@+id/tvKeyDiag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="2dp"
+            android:alpha="0.6"
+            android:textSize="10sp"
+            android:textColor="#E8A84C"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/appBody"
             android:layout_width="match_parent"

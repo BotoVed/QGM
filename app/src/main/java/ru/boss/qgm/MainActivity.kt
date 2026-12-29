@@ -497,7 +497,7 @@ class MainActivity : AppCompatActivity() {
                     val ke = intent.getParcelableExtra<android.view.KeyEvent>(Intent.EXTRA_KEY_EVENT)
                         ?: return super.onMediaButtonEvent(intent)
                     if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
-                    android.util.Log.i("QGM-KEY", "session keyCode=${ke.keyCode} scan=${ke.scanCode}")
+                    keyDiag("session ${ke.keyCode} scan=${ke.scanCode}")
                     val inQuest = screenApp.visibility == View.VISIBLE && currentTaskId != null
                     if (!inQuest) return super.onMediaButtonEvent(intent)
                     when (ke.keyCode) {
@@ -537,12 +537,12 @@ class MainActivity : AppCompatActivity() {
                 androidx.media.VolumeProviderCompat.VOLUME_CONTROL_ABSOLUTE, 10, 8
             ) {
                 override fun onSetVolumeTo(v: Int) {
-                    android.util.Log.i("QGM-KEY", "volSetTo=$v quest=${inQuest()}")
+                    keyDiag("volSetTo=$v quest=${inQuest()}")
                     if (inQuest()) bgVolTo(v)
                     else audioManagerSetStreamVol(v)
                 }
                 override fun onAdjustVolume(dir: Int) {
-                    android.util.Log.i("QGM-KEY", "volAdj=$dir quest=${inQuest()}")
+                    keyDiag("volAdj=$dir quest=${inQuest()}")
                     if (inQuest()) bgVolBy(dir * 0.1f)
                 }
             })
@@ -552,6 +552,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun inQuest(): Boolean = screenApp.visibility == View.VISIBLE && currentTaskId != null
+
+    /** Диагностика пульта: последняя клавиша — мелкой строкой вверху экрана квеста. */
+    private fun keyDiag(msg: String) {
+        android.util.Log.i("QGM-KEY", msg)
+        runOnUiThread {
+            val tv = screenApp.findViewById<TextView>(R.id.tvKeyDiag) ?: return@runOnUiThread
+            tv.text = "⌨ $msg"
+            tv.visibility = View.VISIBLE
+            tv.removeCallbacks(tvKeyDiagHide)
+            tv.postDelayed(tvKeyDiagHide, 3000)
+        }
+    }
+    private val tvKeyDiagHide = Runnable {
+        screenApp.findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
+    }
+
+    /** Колесо пульта (и мышь/тачпад): scroll-события в громкость фона. */
+    override fun onGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (event.action == android.view.MotionEvent.ACTION_SCROLL && inQuest()) {
+            // старые мыши: AXIS_VSCROLL; тачпады API 34+: AXIS_SCROLL
+            val v = event.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) +
+                event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
+            if (v != 0f) {
+                keyDiag("scroll ${if (v > 0) "+" else "−"}1")
+                bgVolBy(if (v > 0) +0.1f else -0.1f)
+                return true
+            }
+        }
+        return super.onGenericMotionEvent(event)
+    }
 
     /** Вне квеста колесо меняет обычную системную громкость. */
     private fun audioManagerSetStreamVol(v: Int) {
@@ -582,7 +612,7 @@ class MainActivity : AppCompatActivity() {
         if (screenApp.visibility != View.VISIBLE || currentTaskId == null) {
             return super.dispatchKeyEvent(event)
         }
-        android.util.Log.i("QGM-KEY", "keyCode=${event.keyCode} scanCode=${event.scanCode}")
+        keyDiag("disp ${event.keyCode} scan=${event.scanCode}")
         when (event.keyCode) {
             android.view.KeyEvent.KEYCODE_VOLUME_UP -> { bgVolBy(+0.1f); return true }
             android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> { bgVolBy(-0.1f); return true }
