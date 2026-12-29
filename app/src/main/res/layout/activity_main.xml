@@ -52,6 +52,15 @@
                     android:columnCount="2" />
 
                 <TextView
+                    android:id="@+id/tvPickerVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:textSize="11sp"
+                    android:textColor="#5A6570" />
+
+                <TextView
                     android:id="@+id/tvPickerEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

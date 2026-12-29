@@ -997,6 +997,7 @@ class MainActivity : AppCompatActivity() {
         val cover: String?,
         val desc: String?,
         val tasks: Int,
+        val fmt: Int,
     )
 
     /** Прочитать quest.json из папки (не трогая QuestStore): название, обложка, описание, число заданий. */
@@ -1012,11 +1013,14 @@ class MainActivity : AppCompatActivity() {
                 cover = o.optString("cover", "").takeIf { it.isNotEmpty() },
                 desc = o.optString("description", "").takeIf { it.isNotEmpty() },
                 tasks = o.optJSONArray("tasks")?.length() ?: 0,
+                fmt = o.optInt("formatVersion", 0),
             )
         } catch (e: Exception) { null }
     }
 
     private fun renderPicker() {
+        findViewById<TextView>(R.id.tvPickerVersion).text = "QGM v${
+            ru.boss.qgm.BuildConfig.VERSION_NAME}"
         val root = rootDoc ?: return
         val grid = findViewById<GridLayout>(R.id.gridQuests)
         grid.removeAllViews()
@@ -1030,7 +1034,7 @@ class MainActivity : AppCompatActivity() {
             val title = peek?.title ?: (qf.name ?: "квест")
             val cnt = peek?.tasks ?: 0
             val doneCnt = try { progress.loadDone(qf.uri.toString()).size } catch (e: Exception) { 0 }
-            val tile = makeTile(title, peek?.cover?.let { store.resolveForDoc(qf, it) }, cnt, doneCnt)
+            val tile = makeTile(title, peek?.cover?.let { store.resolveForDoc(qf, it) }, cnt, doneCnt, peek?.fmt ?: 0)
             tile.setOnClickListener { showModal(qf, title, peek?.cover, peek?.desc) }
             val lp = GridLayout.LayoutParams().apply {
                 width = 0
@@ -1043,7 +1047,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Плитка-карточка: обложка сверху (130dp) с бейджем и полосой прогресса, ниже — название и подпись. */
-    private fun makeTile(title: String, coverUri: Uri?, tasks: Int, doneCnt: Int): View {
+    private fun makeTile(title: String, coverUri: Uri?, tasks: Int, doneCnt: Int, fmt: Int): View {
         val dp = resources.displayMetrics.density
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
@@ -1132,6 +1136,7 @@ class MainActivity : AppCompatActivity() {
             doneCnt <= 0 -> "не начат"
             else -> "$doneCnt/$tasks"
         }
+        if (fmt > 0) sub.text = (sub.text.toString() + " · v$fmt").trimStart('·', ' ')
         sub.textSize = 11.5f
         sub.setTextColor(Color.parseColor(DIM))
         val slp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -1142,6 +1147,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showModal(dir: DocumentFile, title: String, cover: String?, desc: String?) {
+        val peekFmt = peekQuest(dir)?.fmt ?: 0
         pendingModalDir = dir
         findViewById<TextView>(R.id.tvModalTitle).text = title
         findViewById<TextView>(R.id.tvModalDesc).text = desc ?: "Описание не задано."
@@ -1159,6 +1165,7 @@ class MainActivity : AppCompatActivity() {
         val metaRow = findViewById<LinearLayout>(R.id.rowModalMeta)
         metaRow.removeAllViews()
         metaRow.addView(chip("квест"))
+        if (peekFmt > 0) metaRow.addView(chip("формат v$peekFmt"))
         findViewById<Button>(R.id.btnModalOpen).setOnClickListener {
             hideModal()
             loadQuest(dir)
