@@ -322,7 +322,7 @@ class MainActivity : AppCompatActivity() {
         // палитра v3
         private const val BG0 = "#101418"
         private const val BG1 = "#191F24"
-        private const val BG2 = "#232B32"
+                private const val BG2 = "#232B32"
         private const val TILE = "#26303A"
         private const val LINE = "#12FFFFFF"
         private const val TX = "#E9EDF2"
@@ -337,6 +337,58 @@ class MainActivity : AppCompatActivity() {
         private const val RED_LINE = "#66E0605C"
         private const val GREEN = "#7DC98A"
         private const val ON_GOLD = "#241D0C"
+
+        /** Хук колеса пульта: WheelScrollView зовёт его ДО штатной прокрутки списка. */
+        @JvmStatic var remoteWheelHook: ((android.view.MotionEvent) -> Boolean)? = null
+    }
+
+    // ---------- Stylus-события пульта JX-11 ----------
+    // Кнопки/колесо кольца — это НЕ клавиши, а свайпы «стилуса» по digitizer-поверхности
+    // (реверс: reddit r/androiddev "TikTok Controllers", github RiusGrimm/bandkey).
+    // Классификация по направлению: |dy| доминирует → колесо (громкость фона),
+    // |dx| доминирует → влево/вправо, движения нет → тап (круглая).
+    private var stylusX = 0f
+    private var stylusY = 0f
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val remote = event.getToolType(0) == android.view.MotionEvent.TOOL_TYPE_STYLUS &&
+            isExternalDevice(android.view.InputDevice.getDevice(event.deviceId))
+        if (remote) {
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE -> {
+                    stylusX = event.x; stylusY = event.y
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    val dx = event.x - stylusX
+                    val dy = event.y - stylusY
+                    val adx = kotlin.math.abs(dx)
+                    val ady = kotlin.math.abs(dy)
+                    when {
+                        ady > adx && ady > 40 -> {   // колесо: вертикальное движение
+                            keyDiag("stylus wheel ${if (dy < 0) "+" else "−"}1")
+                            if (inQuest()) bgVolBy(if (dy < 0) +0.1f else -0.1f)
+                        }
+                        adx > ady && adx > 40 -> {   // кнопки влево/вправо
+                            keyDiag("stylus ${if (dx < 0) "L" else "R"}")
+                            if (dx < 0) btnLeft.press(uiHandler) { n ->
+                                if (n == 1) cycleFree(hints = true) else if (n == 2) cycleBg(-1)
+                            } else btnRight.press(uiHandler) { n ->
+                                if (n == 1) cycleFree(hints = false) else if (n == 2) cycleBg(+1)
+                            }
+                        }
+                        else -> {                     // тап без движения: круглая кнопка
+                            keyDiag("stylus tap")
+                            btnRound.press(uiHandler) { n ->
+                                if (n == 1) onSceneNext()
+                                else if (n == 2) remotePlay(fail = true)
+                            }
+                        }
+                    }
+                }
+            }
+            return true   // события пульта целиком наши: не давать системе трактовать их как тачи
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -375,6 +427,18 @@ class MainActivity : AppCompatActivity() {
         }, null)
 
         setContentView(R.layout.activity_main)
+        remoteWheelHook = { e ->
+            val ext = isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))
+            if (e.action == android.view.MotionEvent.ACTION_SCROLL && inQuest() && ext) {
+                val v = e.getAxisValue(android.view.MotionEvent.AXIS_VSCROLL) +
+                    e.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
+                if (v != 0f) {
+                    keyDiag("wheel ${if (v > 0) "+" else "−"}1")
+                    bgVolBy(if (v > 0) +0.1f else -0.1f)
+                }
+                true
+            } else false
+        }
         screenPicker = findViewById(R.id.screenPicker)
         screenModal = findViewById(R.id.screenModal)
         screenApp = findViewById(R.id.screenApp)
@@ -541,7 +605,7 @@ class MainActivity : AppCompatActivity() {
     private fun keyDiag(msg: String) {
         android.util.Log.i("QGM-KEY", msg)
         runOnUiThread {
-            val tv = screenApp.findViewById<TextView>(R.id.tvKeyDiag) ?: return@runOnUiThread
+            val tv = findViewById<TextView>(R.id.tvKeyDiag) ?: return@runOnUiThread
             tv.text = "⌨ $msg"
             tv.visibility = View.VISIBLE
             tv.removeCallbacks(tvKeyDiagHide)
@@ -549,7 +613,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private val tvKeyDiagHide = Runnable {
-        screenApp.findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
+        findViewById<TextView>(R.id.tvKeyDiag)?.let { it.visibility = View.GONE }
     }
 
     /** Внешнее BT-устройство (пульт): не виртуальное, положительный deviceId. Кнопки самого телефона — deviceId 0 / virtual. */
@@ -573,7 +637,6 @@ class MainActivity : AppCompatActivity() {
         }
         return super.onGenericMotionEvent(event)
     }
-
 
     /** Активная сессия нужна только в квесте — вне его клавиши уходят системе. */
     private fun setSessionActive(active: Boolean) {
@@ -600,20 +663,35 @@ class MainActivity : AppCompatActivity() {
         val fromRemote = isExternalDevice(dev)
         when (event.keyCode) {
             android.view.KeyEvent.KEYCODE_VOLUME_UP -> {
-                if (fromRemote) { bgVolBy(+0.1f); return true }
+                if (fromRemote) {
+                    // у JX-11 VOLUME-коды шлёт длинная кнопка (scan 114): мультиклик 1=вступление 3=не-успех
+                    btnLong.press(uiHandler) { n ->
+                        if (n == 1) remotePlay(intro = true)
+                        else if (n == 3) remotePlay(fail = true)
+                    }
+                    return true
+                }
                 return super.dispatchKeyEvent(event)   // кнопки телефона — системная громкость
             }
             android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                if (fromRemote) { bgVolBy(-0.1f); return true }
+                if (fromRemote) {
+                    btnLong.press(uiHandler) { n ->
+                        if (n == 1) remotePlay(intro = true)
+                        else if (n == 3) remotePlay(fail = true)
+                    }
+                    return true
+                }
                 return super.dispatchKeyEvent(event)
             }
             android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                if (!fromRemote) return super.dispatchKeyEvent(event)
                 btnLeft.press(uiHandler) { n ->
                     if (n == 1) cycleFree(hints = true) else if (n == 2) cycleBg(-1)
                 }
                 return true
             }
             android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                if (!fromRemote) return super.dispatchKeyEvent(event)
                 btnRight.press(uiHandler) { n ->
                     if (n == 1) cycleFree(hints = false) else if (n == 2) cycleBg(+1)
                 }
@@ -621,6 +699,7 @@ class MainActivity : AppCompatActivity() {
             }
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
             android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                if (!fromRemote) return super.dispatchKeyEvent(event)
                 btnRound.press(uiHandler) { n ->
                     if (n == 1) onSceneNext()
                     else if (n == 2) remotePlay(fail = true)
@@ -629,6 +708,7 @@ class MainActivity : AppCompatActivity() {
             }
             android.view.KeyEvent.KEYCODE_MUTE,
             android.view.KeyEvent.KEYCODE_ENTER -> {
+                if (!fromRemote && event.keyCode == android.view.KeyEvent.KEYCODE_MUTE) return super.dispatchKeyEvent(event)
                 btnLong.press(uiHandler) { n ->
                     if (n == 1) remotePlay(intro = true)
                     else if (n == 3) remotePlay(fail = true)
@@ -682,6 +762,18 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "Фон ${(v * 100).toInt()}%", Toast.LENGTH_SHORT).show()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // сессия активна, пока приложение открыто: медиа-кнопки пульта приходят к нам
+        // (и диагностика видит их на любом экране), а не к чужому плееру
+        mediaSession?.isActive = true
+    }
+
+    override fun onPause() {
+        mediaSession?.isActive = false
+        super.onPause()
+    }
+
     override fun onDestroy() {
         uiHandler.removeCallbacks(tickRunnable)
         mediaSession?.release(); mediaSession = null
@@ -710,7 +802,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPicker() {
         engine.stopAll()
-        setSessionActive(false)
         quest = null
         showScreen(screenPicker)
         if (rootDoc != null) renderPicker()
@@ -727,7 +818,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTab(id: String) {
-        tabViews.forEach { (tid, v) -> v.visibility = if (tid == id) View.VISIBLE else View.GONE }
+        tabViews.forEach { (tid, v) ->
+            if (v == null) Log.w("QGM", "tabView null: $tid")
+            else v.visibility = if (tid == id) View.VISIBLE else View.GONE
+        }
         val navIds = mapOf(
             "console" to (R.id.navConsole to (R.id.navIconC to R.id.navLabelC)),
             "dash" to (R.id.navDash to (R.id.navIconD to R.id.navLabelD)),
@@ -801,7 +895,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startQuest() {
-        setSessionActive(true)
         questStarted = true
         paused = false
         stopped = false

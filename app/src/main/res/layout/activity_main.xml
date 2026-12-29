@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screenRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#101418">
+
+    <!-- диагностика пульта: видна на любом экране -->
+    <TextView
+        android:id="@+id/tvKeyDiag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="2dp"
+        android:alpha="0.6"
+        android:textSize="10sp"
+        android:textColor="#E8A84C"
+        android:visibility="gone" />
 
     <!-- ═══ ЭКРАН ВЫБОРА КВЕСТА (ЛОНЧЕР) ═══ -->
     <LinearLayout
@@ -33,7 +47,7 @@
             android:textColor="#8D99A6"
             android:textSize="13sp" />
 
-        <ScrollView
+        <ru.boss.qgm.WheelScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="14dp"
@@ -72,7 +86,7 @@
                     android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
-        </ScrollView>
+        </ru.boss.qgm.WheelScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -238,18 +252,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
-
-        <TextView
-            android:id="@+id/tvKeyDiag"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="2dp"
-            android:alpha="0.6"
-            android:textSize="10sp"
-            android:textColor="#E8A84C"
-            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/appBody"
@@ -430,7 +432,7 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
-                    <ScrollView
+                    <ru.boss.qgm.WheelScrollView
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1"
@@ -539,7 +541,7 @@
                                         android:textStyle="bold" />
                                 </LinearLayout>
 
-                                <ScrollView
+                                <ru.boss.qgm.WheelScrollView
                                     android:id="@+id/taskPanelScroll"
                                     android:layout_width="match_parent"
                                     android:layout_height="150dp"
@@ -595,7 +597,7 @@
                                             android:textSize="13sp"
                                             android:visibility="gone" />
                                     </LinearLayout>
-                                </ScrollView>
+                                </ru.boss.qgm.WheelScrollView>
                             </LinearLayout>
 
                                                         <!-- задержка -->
@@ -811,7 +813,7 @@
                                     android:textSize="13.5sp" />
                             </LinearLayout>
                         </LinearLayout>
-                    </ScrollView>
+                    </ru.boss.qgm.WheelScrollView>
 
                     <!-- sticky «Дальше» -->
                     <Button
@@ -831,7 +833,7 @@
                 </LinearLayout>
 
                 <!-- ═══ ВКЛАДКА ХОД ═══ -->
-                <ScrollView
+                <ru.boss.qgm.WheelScrollView
                     android:id="@+id/tabDash"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -1129,10 +1131,10 @@
                                 android:textSize="13sp" />
                         </LinearLayout>
                     </LinearLayout>
-                </ScrollView>
+                </ru.boss.qgm.WheelScrollView>
 
                 <!-- ═══ ВКЛАДКА ИНФО ═══ -->
-                <ScrollView
+                <ru.boss.qgm.WheelScrollView
                     android:id="@+id/tabInfo"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -1301,7 +1303,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
-                </ScrollView>
+                </ru.boss.qgm.WheelScrollView>
             </FrameLayout>
 
             <!-- нижняя навигация: Консоль | Ход | Инфо -->
@@ -1469,7 +1471,7 @@
                         android:textSize="20sp" />
                 </LinearLayout>
 
-                <ScrollView
+                <ru.boss.qgm.WheelScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -1480,7 +1482,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
-                </ScrollView>
+                </ru.boss.qgm.WheelScrollView>
             </LinearLayout>
         </FrameLayout>
     </FrameLayout>
@@ -1493,7 +1495,7 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <ScrollView
+        <ru.boss.qgm.WheelScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
@@ -1592,7 +1594,7 @@
                     android:textColor="#8D99A6"
                     android:textSize="13sp" />
             </LinearLayout>
-        </ScrollView>
+        </ru.boss.qgm.WheelScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"
