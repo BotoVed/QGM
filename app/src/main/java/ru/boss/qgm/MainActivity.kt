@@ -641,7 +641,7 @@ class MainActivity : AppCompatActivity() {
         traceInput("media a=${ke.action} code=${ke.keyCode} scan=${ke.scanCode} " + inputDeviceLabel(ke.deviceId))
         if (ke.action != android.view.KeyEvent.ACTION_DOWN) return true
         if (!inQuest()) return false
-        return handleJxMedia(ke)
+        return handleJxMedia(ke, fromMediaSession = true)
     }
     private fun remoteHandle(keyCode: Int, clicks: ClickCounter, single: () -> Unit, double: () -> Unit = {}, triple: () -> Unit = {}) {
         clicks.press(uiHandler) { n ->
@@ -769,8 +769,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Firmware sends a single media event for a physical double click. */
-    private fun handleJxMedia(e: android.view.KeyEvent): Boolean {
-        if (!inQuest() || !isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))) return false
+    private fun handleJxMedia(e: android.view.KeyEvent, fromMediaSession: Boolean = false): Boolean {
+        if (!inQuest()) return false
+        // MediaSession is already the system-selected recipient. The forwarded
+        // event may have deviceId=-1, so do not require the original HID identity.
+        // Direct window input must still pass the JX-11 device filter.
+        if (!fromMediaSession && !isExternalDevice(android.view.InputDevice.getDevice(e.deviceId))) return false
         if (e.keyCode !in listOf(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
                 android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
                 android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
@@ -1127,6 +1131,7 @@ class MainActivity : AppCompatActivity() {
             currentTaskId = sess.taskId?.let { id -> q.tasks.firstOrNull { it.id == id } }?.id
         }
         showScreen(screenApp)
+        if (questStarted && !stopped && currentTaskId != null) QgmMediaService.start(this)
         closeSheet()
         findViewById<TextView>(R.id.tvHeaderTitle).text = q.title
         findViewById<TextView>(R.id.tvHeaderSub).text = "${q.tasks.size} заданий"
